@@ -39,6 +39,13 @@ Neither value is ever logged, echoed in a response, or written to disk.
 | Variable | Default | What it does |
 |---|---|---|
 | `TVDB_ORDER_FALLBACK` | `true` | If a show has no aired-order episodes, serve TheTVDB's default order for it instead of nothing |
+| `TVDB_FULL_ORDERS_ONLY` | `false` | `true` only lists an order if it has every released episode |
+
+TheTVDB sometimes has an order that stops short of the show. By default those
+are still offered, and if you pick one, the episodes it's missing come up
+without metadata. Turn `TVDB_FULL_ORDERS_ONLY` on to hide them. Specials and
+episodes that haven't aired yet don't count, so a show that's still airing
+keeps an order that's complete up to now.
 
 The order itself isn't configured here. It's picked per show in Plex, under
 **Edit → Advanced → Episode ordering**. See [Episode Ordering](Episode-Ordering).

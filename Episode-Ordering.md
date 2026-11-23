@@ -48,8 +48,14 @@ If no order is chosen, the provider serves aired order.
 
 ### Only orders that apply are listed
 
-The menu for a show lists only the orders TheTVDB actually has episodes for.
-Most shows have just aired order, some have two or three.
+The menu for a show lists only the orders that have episodes. Most shows have
+just aired order, some have two or three.
+
+TheTVDB sometimes has an order that stops short: the same numbering as aired
+order, with episodes left out. Those are listed by default, and if you pick
+one, the episodes it's missing come up without metadata. Set
+`TVDB_FULL_ORDERS_ONLY=true` to only list orders that include every episode
+released so far, not counting specials.
 
 ## A correction to 1.0.0
 
@@ -110,7 +116,8 @@ show would stay empty. The log says when the fallback is used.
 
 This only applies to aired order. If you pick an order from the menu, you get
 that order. Since the menu only lists orders that have episodes, that's
-always something.
+always something, though unless `TVDB_FULL_ORDERS_ONLY` is on, it may not be
+every episode.
 
 ## Absolute order and season numbers
 

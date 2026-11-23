@@ -28,9 +28,12 @@ If you're upgrading from 1.0.0, the old `/aired`, `/dvd`, `/absolute` and
 
 ## An order is missing from the Episode ordering menu
 
-The menu for a show only lists orders TheTVDB has episodes for. If DVD order
-isn't there, TheTVDB doesn't have DVD-order episodes for that show. Check the
-show on thetvdb.com.
+The menu for a show only lists orders that have episodes. If DVD order isn't
+there, TheTVDB has no DVD-order episodes for that show. Check the show on
+thetvdb.com.
+
+If you've set `TVDB_FULL_ORDERS_ONLY=true`, orders that are missing released
+episodes are hidden as well.
 
 If the menu only shows Plex's own entries, or nothing from TheTVDB at all,
 check that the library's agent is the one using `/tvdb` as its primary
@@ -52,6 +55,12 @@ Three causes, in rough order of likelihood:
 
 The provider distinguishes "key wrong" from "PIN unset" in the message, so
 read which one it said.
+
+## Episodes lost their metadata after changing the order
+
+The order you picked doesn't include them: TheTVDB's version of that order
+stops short of the show. Set the show back to Aired Order and refresh it. To
+stop incomplete orders being offered at all, set `TVDB_FULL_ORDERS_ONLY=true`.
 
 ## Episodes are in the wrong order
 
