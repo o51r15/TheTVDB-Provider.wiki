@@ -3,47 +3,68 @@
 The service listens on **8081**. Everything Plex uses lives under a per-order
 prefix; the operator endpoints sit at the root.
 
+The sample output below is real, copied from a running instance.
+
 ## Operator endpoints
 
 ### `GET /health`
 
 Liveness plus a live picture of the cache. No credentials in the output —
-only whether each is set.
+only whether each is set, so it is safe to paste into an issue.
 
 ```json
 {
   "status": "ok",
-  "version": "1.0.0",
-  "apiKey": true,
-  "pin": true,
+  "apiKeyConfigured": true,
+  "pinConfigured": false,
   "language": "eng",
-  "providers": [
-    {"order": "official", "path": "/official", "identifier": "tv.plex.agents.custom.tvdb.official"},
-    {"order": "dvd", "path": "/dvd", "identifier": "tv.plex.agents.custom.tvdb.dvd"}
-  ],
-  "overrides": {"78874": "dvd"},
+  "orderFallback": true,
+  "orderOverrides": {},
+  "selftest": "/aired/selftest?q=<show>",
+  "providers": {
+    "aired": {
+      "identifier": "tv.plex.agents.custom.tvdb.aired",
+      "path": "/aired",
+      "seasonType": "official",
+      "title": "TheTVDB (Aired Order)"
+    },
+    "dvd": {
+      "identifier": "tv.plex.agents.custom.tvdb.dvd",
+      "path": "/dvd",
+      "seasonType": "dvd",
+      "title": "TheTVDB (DVD Order)"
+    }
+  },
   "cache": {
-    "entries": 41,
-    "hits": 32,
-    "misses": 4,
-    "negativeHits": 6,
-    "hitRate": 0.88,
+    "entries": 157,
+    "hits": 251,
+    "misses": 324,
+    "hitRate": 0.437,
+    "negativeHits": 0,
     "evictions": 0,
-    "upstreamCalls": 4,
+    "upstreamCalls": 162,
     "upstreamErrors": 0,
-    "coalesced": 2
+    "coalesced": 0,
+    "maxEntries": 2000,
+    "ttl": 3600,
+    "episodeTtl": 86400,
+    "staticTtl": 604800,
+    "negativeTtl": 300
   }
 }
 ```
 
-`upstreamCalls` is the number that matters: a Plex scan of a dozen shows
-should cost a handful of calls, not a hundred. If it climbs roughly in step
-with Plex's request count, caching is not working — see
-[Troubleshooting](Troubleshooting).
+Note that the provider key (`aired`) and the TheTVDB season type
+(`official`) are not the same string. The key and the path are what you use;
+the season type is what TheTVDB calls it.
+
+`upstreamCalls` is the number that matters. During a warm scan it should sit
+far below Plex's request count. Immediately after a restart the cache is
+empty, so a first scan legitimately shows a low hit rate and a high call
+count — judge it once it has been running a while.
 
 `coalesced` counts requests that waited on an in-flight call for the same key
-instead of making their own. Plex fans out, so this is normally non-zero
-during a scan.
+instead of making their own.
 
 ### `GET /orders`
 
@@ -51,40 +72,83 @@ The live season types from TheTVDB, each flagged with whether this instance
 exposes it:
 
 ```json
-[
-  {"id": 1, "type": "official", "name": "Aired Order", "registered": true,  "path": "/official"},
-  {"id": 2, "type": "dvd", "name": "DVD Order", "registered": true,  "path": "/dvd"},
-  {"id": 5, "type": "regional", "name": "Regional Order", "registered": false, "path": null}
-]
+{
+  "status": "ok",
+  "seasonTypes": [
+    {"id": 1, "type": "official", "name": "Aired Order",         "registered": true},
+    {"id": 2, "type": "dvd",      "name": "DVD Order",           "registered": true},
+    {"id": 3, "type": "absolute", "name": "Absolute Order",      "registered": true},
+    {"id": 4, "type": "alternate","name": "Alternate Order",     "registered": true},
+    {"id": 5, "type": "regional", "name": "Regional Order",      "registered": false},
+    {"id": 6, "type": "altdvd",   "name": "Alternate DVD Order", "registered": false},
+    {"id": 7, "type": "alttwo",   "name": "Alternate Order 2",   "registered": false}
+  ]
+}
 ```
 
-Useful for confirming a season type exists before adding it to
-`TVDB_ORDER_PROVIDERS` — the list is read from TheTVDB, not hardcoded.
+Read from TheTVDB, not hardcoded. Use it to confirm a season type exists
+before adding it to `TVDB_ORDER_PROVIDERS`, and to get the exact spelling for
+a `TVDB_ORDER_OVERRIDES` entry.
 
-### `GET /<order>/selftest`
+### `GET /<order>/selftest?q=<show>`
 
 Walks the whole chain for one order — login, season types, search, series
-fetch, episode fetch, document mapping — and names the step that broke:
+fetch, episode fetch, document mapping — and names the step that broke. `q`
+defaults to a known series if you leave it off.
 
 ```json
-{"ok": true, "steps": [
-  {"step": "login", "ok": true},
-  {"step": "seasonTypes", "ok": true, "count": 7},
-  {"step": "search", "ok": true, "query": "Firefly", "results": 3},
-  {"step": "series", "ok": true, "id": 78874, "name": "Firefly"},
-  {"step": "episodes", "ok": true, "order": "dvd", "count": 14},
-  {"step": "map", "ok": true, "show": "Firefly", "firstEpisode": "Serenity"}
-]}
+{
+  "status": "ok",
+  "order": "official",
+  "identifier": "tv.plex.agents.custom.tvdb.aired",
+  "query": "Firefly",
+  "apiKeyConfigured": true,
+  "pinConfigured": false,
+  "steps": {
+    "login": "ok",
+    "seasonTypes": ["official", "dvd", "absolute", "alternate",
+                    "regional", "altdvd", "alttwo"],
+    "search": {"name": "Firefly", "seriesId": "78874", "resultCount": 6},
+    "series": "ok",
+    "episodes": {"count": 20, "orderServed": "official",
+                 "seasons": {"0": 6, "1": 14}},
+    "mapped": {
+      "show": {"ratingKey": "show-78874", "title": "Firefly",
+               "year": 2002, "seasons": 2},
+      "firstEpisode": {"ratingKey": "ep-415679", "title": "Serenity",
+                       "index": 1, "parentIndex": 0, "absoluteIndex": 15},
+      "missingFields": []
+    }
+  }
+}
 ```
 
-This is the first thing to run after a config change. It fails loudly at the
-step that is actually wrong, rather than leaving you reading Plex's logs to
-guess.
+This is the first thing to run after a config change. `orderServed` is worth
+reading: if you asked for `dvd` and it says `official`, the fallback fired
+because the series has no DVD order.
+
+`missingFields` lists any mapped field that came back empty, which is how you
+tell a TheTVDB data gap from a provider bug.
 
 ## Plex-facing endpoints
 
-Each registered order mounts the same set under its own prefix. Replace
-`<order>` with `official`, `dvd`, `absolute`, and so on.
+Each registered order mounts the same set under its own prefix:
+
+| Season type | Path |
+|---|---|
+| `official` | `/aired` |
+| `dvd` | `/dvd` |
+| `absolute` | `/absolute` |
+| `alternate` | `/alternate` |
+| `regional` | `/regional` |
+| `altdvd` | `/altdvd` |
+| `alttwo` | `/alttwo` |
+| series default | `/default` |
+
+Note the one that is not a straight copy: the `official` season type is
+served at **`/aired`**, because that is what Plex users call it.
+
+Replace `<order>` below with one of those paths.
 
 ### `GET /<order>`
 
@@ -96,7 +160,6 @@ identifier it carries is what the agent dropdown then offers.
 {"MediaContainer": {"size": 1, "MediaProvider": [{
   "identifier": "tv.plex.agents.custom.tvdb.dvd",
   "title": "TheTVDB (DVD Order)",
-  "version": "1.0.0",
   "Feature": [
     {"type": "match", "key": "/library/metadata/matches"},
     {"type": "metadata", "key": "/library/metadata"}
@@ -123,8 +186,8 @@ one.
 Returns a container of `SearchResult` entries with `guid`, `name`, `year` and
 a `score`.
 
-Plex matches a **show**, then asks for its seasons with
-`includeChildren=1` — it never sends a type-4 episode match.
+Plex matches a **show**, then asks for its seasons with `includeChildren=1` —
+it never sends a type-4 episode match.
 
 ### `GET /<order>/library/metadata/<ratingKey>`
 
@@ -134,10 +197,16 @@ One item. Keys are:
 |---|---|
 | `show-78874` | show (2) |
 | `season-78874-1` | season (3) |
-| `ep-297218` | episode (4) |
+| `ep-415679` | episode (4) |
 
 Anything else 404s rather than guessing — `season-78874` with no number,
 `season--3`, `ep-`, and so on.
+
+GUIDs follow `<identifier>://<type>/<ratingKey>`, so a show matched by the
+DVD-order provider carries
+`tv.plex.agents.custom.tvdb.dvd://2/show-78874`. The TheTVDB series id is
+readable straight out of it, which is what makes a future management UI cheap
+to build.
 
 ### `GET /<order>/library/metadata/<ratingKey>/children`
 

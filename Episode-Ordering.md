@@ -97,7 +97,7 @@ continuous run of the 15 real episodes.
 
 ## Mixed libraries: per-series overrides
 
-Plex binds one agent per library, so a library pointed at `/official` serves
+Plex binds one agent per library, so a library pointed at `/aired` serves
 aired order to everything in it. That is wrong for the handful of shows you
 watch in DVD or absolute order — and those shows are usually the whole reason
 you came here.
@@ -163,7 +163,7 @@ It is the numeric TheTVDB id, not the URL slug. Three places it is visible:
 **The override is global to the container, not per-provider.** It is one
 environment variable, read by every registered order, and it wins
 unconditionally over the provider's own order. With `78874:dvd` set, series
-78874 is served in DVD order through `/official` as well. If two libraries
+78874 is served in DVD order through `/aired` as well. If two libraries
 genuinely need the same series in different orders, that needs a second
 container on a different port with its own configuration.
 
