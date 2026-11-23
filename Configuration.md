@@ -47,6 +47,9 @@ without metadata. Turn `TVDB_FULL_ORDERS_ONLY` on to hide them. Specials and
 episodes that haven't aired yet don't count, so a show that's still airing
 keeps an order that's complete up to now.
 
+Plex stores each show's list of orders, so a change to this setting shows up
+in a show's menu only after a **Refresh Metadata** on that show.
+
 The order itself isn't configured here. It's picked per show in Plex, under
 **Edit → Advanced → Episode ordering**. See [Episode Ordering](Episode-Ordering).
 
