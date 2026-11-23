@@ -97,22 +97,88 @@ continuous run of the 15 real episodes.
 
 ## Mixed libraries: per-series overrides
 
-Plex binds one agent per library, so a library pointed at `/aired` would
-serve aired order to everything. That is wrong for the handful of shows you
-file in absolute order.
+Plex binds one agent per library, so a library pointed at `/official` serves
+aired order to everything in it. That is wrong for the handful of shows you
+watch in DVD or absolute order — and those shows are usually the whole reason
+you came here.
 
-Rather than forcing a library per order, ordering is overridable per series:
+Rather than forcing a library per order, ordering is overridable per series.
+The pattern is: **point the library at the order most of it needs, then name
+the exceptions.**
+
+```yaml
+services:
+  tvdb-provider:
+    image: ghcr.io/o51r15/tvdb-provider:1.0.0
+    environment:
+      - TVDB_ORDER_OVERRIDES=78874:dvd,81797:absolute,121361:dvd
+    env_file:
+      - .env
+```
+
+One library, one agent, aired order as the house default, and three shows
+served otherwise. Pick whichever direction gives the shorter list — if most of
+the library is DVD order and six shows are not, point it at `/dvd` and
+override those six to `official`.
+
+Keeping the overrides in `environment:` and the API key in `.env` is the
+convenient split: the overrides are the part you edit, the key is the part
+that should not be in a file you might paste somewhere. `environment:` and
+`env_file:` merge, with `environment:` winning on a conflict.
+
+### The format
+
+Comma-separated `seriesId:seasonType` pairs, read once at startup.
+
+Whitespace around either side is stripped and the season type is lowercased,
+so `78874 : DVD` is accepted. A malformed pair is reported and skipped rather
+than taking the whole mapping down, because this is the setting most likely to
+be hand-edited:
 
 ```
-TVDB_ORDER_OVERRIDES=78874:dvd,81797:absolute
+TVDB_ORDER_OVERRIDES: ignoring 'bogus', expected <seriesId>:<seasonType>
 ```
 
-Keyed by TheTVDB series id, and the override beats whichever provider the
-library uses. So one library can hold aired-order drama and absolute-order
-anime together.
+### Finding the series id
 
-The id is the number in a TheTVDB series URL, and the one in a
-`{tvdb-78874}` folder hint if you already use those.
+It is the numeric TheTVDB id, not the URL slug. Three places it is visible:
+
+- the series page on thetvdb.com — the id is listed in the sidebar
+- Sonarr, if the show is managed there — the series' `tvdbId`
+- your own folder name, if you already tag them `{tvdb-78874}`
+
+### Applying a change
+
+1. Edit the value and restart: `docker compose up -d`
+2. Check what was actually parsed — `GET /health` reports `orderOverrides`.
+   A pair that is not in that output was skipped.
+3. **Fix Match** the affected show in Plex. Not Refresh: a refresh re-fetches
+   metadata for items already matched and never re-runs matching, and changing
+   a show's order changes which episode each file maps to. Files already
+   stored as `local://` stubs do not recover either way — those have to be
+   removed from the library and re-added.
+
+### Two things to know before leaning on it
+
+**The override is global to the container, not per-provider.** It is one
+environment variable, read by every registered order, and it wins
+unconditionally over the provider's own order. With `78874:dvd` set, series
+78874 is served in DVD order through `/official` as well. If two libraries
+genuinely need the same series in different orders, that needs a second
+container on a different port with its own configuration.
+
+**The season type is not validated against TheTVDB's list.** A typo such as
+`dvdd` parses fine, produces an empty order upstream, and then falls back to
+the series default (see below). So it fails quietly in the direction of
+"nothing appears to have happened" rather than erroring. `/orders` lists the
+valid type strings.
+
+### Where this stops scaling
+
+It is a flat hand-edited list and each entry costs you a lookup. Comfortable
+for a dozen shows, tedious at fifty. Past that, a second library pointed at
+`/dvd` or `/absolute` is the better shape — you are no longer describing
+exceptions, you are describing a second collection.
 
 ## When an order is empty
 
