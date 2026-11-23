@@ -1,38 +1,40 @@
 # Troubleshooting
 
-Start with `GET /<order>/selftest`. It walks login → season types → search →
-series → episodes → mapping and names the step that broke, which saves
-reading Plex's logs to guess.
+Start with `GET /tvdb/selftest?q=<show>`. It goes through login, season
+types, search, the series, its episodes and the mapped output, and tells you
+which step broke. That's quicker than guessing from Plex's logs.
 
 Then `GET /health` for the credentials flags and cache counters.
 
 ## The agent doesn't appear in Plex
 
 Plex only offers agents whose identifier starts with
-`tv.plex.agents.custom.` — check `TVDB_IDENTIFIER` if you changed it.
+`tv.plex.agents.custom.`. Check `TVDB_IDENTIFIER` if you changed it.
 
 Otherwise, in order:
 
-1. Does `curl http://<host>:8081/dvd` return a `MediaProvider` document?
+1. Does `curl http://<host>:8081/tvdb` return a `MediaProvider` document?
 2. Can the **Plex server** reach that URL? A container on a different Docker
    network, or a `localhost` URL entered into Plex while Plex is itself in a
    container, both fail here.
 3. Is the PMS version 1.43.0 or newer? Custom providers do not exist before
    that.
-4. Add the URL under **Settings → Agents → Custom metadata providers**, then
-   reload the settings page before looking in the library's agent dropdown.
+4. Add the URL under **Settings → Metadata Agents → Add Provider**, then
+   hard-refresh Plex Web (`Ctrl+Shift+R`) before looking in the library's
+   agent dropdown. The list is cached in the browser.
 
-Each registered order is a separate URL. Add the ones you want.
+If you're upgrading from 1.0.0, the old `/aired`, `/dvd`, `/absolute` and
+`/alternate` URLs are gone. Add `/tvdb` instead.
 
-## Only some of the orders show up
+## An order is missing from the Episode ordering menu
 
-By design — `TVDB_ORDER_PROVIDERS` defaults to
-`official,dvd,absolute,alternate`. Check `/orders`: it lists every season
-type TheTVDB actually offers, each flagged `registered`. Add the type to
-`TVDB_ORDER_PROVIDERS` and restart.
+The menu for a show only lists orders TheTVDB has episodes for. If DVD order
+isn't there, TheTVDB doesn't have DVD-order episodes for that show. Check the
+show on thetvdb.com.
 
-`aired` is accepted as an alias for `official`; a type not in TheTVDB's own
-list is ignored with a warning.
+If the menu only shows Plex's own entries, or nothing from TheTVDB at all,
+check that the library's agent is the one using `/tvdb` as its primary
+provider, then refresh the show.
 
 ## Startup says the API key was rejected
 
@@ -53,21 +55,19 @@ read which one it said.
 
 ## Episodes are in the wrong order
 
-First: which agent is the library actually using? The order comes from the
-agent, not from Plex's **Episode ordering** dropdown — that dropdown belongs
-to Plex's own agents. See [Episode Ordering](Episode-Ordering).
+Check these in order:
 
-If the agent is right but the order isn't:
-
-- Check `TVDB_ORDER_OVERRIDES` — a per-series override beats the provider's
-  own order, by design.
-- Check whether the series has that order at all. With
-  `TVDB_ORDER_FALLBACK=true` (the default), an empty order falls back to the
-  series' default and the log says so. The 2023 *One Piece* has 35 aired
-  episodes and zero in dvd or absolute, so a DVD-order library serves aired
-  order for it and nothing is wrong.
-- Changing the agent does not re-match. Run **Match** on the show, not
-  **Refresh metadata**.
+- **Which order is the show set to?** Open the show, **Edit → Advanced →
+  Episode ordering**. After changing it, run **Refresh Metadata** on the show.
+- **Are your files named for that order?** Plex matches files by the
+  `S01E03` in their names, and a provider can't change that. Files named in
+  aired order, with the show set to DVD order, get DVD titles on aired-order
+  files.
+- **Does the show have aired-order episodes at all?** With
+  `TVDB_ORDER_FALLBACK=true` (the default), a show with none gets TheTVDB's
+  default order instead, and the log says so.
+- **Was the show matched to the right series?** A refresh doesn't re-match.
+  Use **Fix Match** if the series itself is wrong.
 
 ## Episodes are missing, or files sit unmatched
 
@@ -83,7 +83,7 @@ Underlying causes worth checking:
   that is a bug worth reporting.
 - `TVDB_MAX_EPISODE_PAGES` (default 40) truncated a very long series. The log
   says when the guard trips.
-- The season type genuinely omits those episodes — specials and
+- The season type genuinely leaves those episodes out. Specials and
   recap episodes often exist in aired order only.
 
 ## Wrong show matched
@@ -96,7 +96,7 @@ hint in the folder name:
 ```
 
 `{imdb-tt0303461}` and `{tmdb-1437}` also work, resolved through TheTVDB's
-remote-id search — handy for Sonarr-managed folders that carry no TheTVDB id.
+remote-id search. Handy for Sonarr-managed folders that carry no TheTVDB id.
 
 Then **Fix match** on the show. Set `TVDB_LOG_LEVEL=DEBUG` first if you want
 to see the hint Plex is actually sending; the title Plex sends is often not
@@ -111,7 +111,7 @@ poster.
 
 The filter is not absolute: if filtering would leave an image type empty, the
 best available is kept, so a show with only Japanese posters still gets one.
-That is deliberate — an empty poster slot is worse than a foreign one.
+That's deliberate: an empty poster slot is worse than a foreign one.
 
 Titles come from `/series/{id}/translations/{lang}` where available, because
 the base record carries the original-language text.
@@ -119,7 +119,7 @@ the base record carries the original-language text.
 ## Season thumbnails are missing
 
 Season posters are artwork type 7, keyed by `seasonId`, and they have to be
-matched against the `seasons` rows for the **season type being served** — a
+matched against the `seasons` rows for the **season type being served**. A
 DVD-order season 1 is a different `seasonId` from the aired-order season 1.
 If this regresses, that join is where to look.
 
@@ -134,7 +134,7 @@ Read `/health`:
 ```
 
 `upstreamCalls` is the number that matters. A healthy scan has it far below
-Plex's request count — 36 Plex requests costing 4 upstream calls is the
+Plex's request count. 36 Plex requests costing 4 upstream calls is the
 measured baseline.
 
 If `upstreamCalls` tracks Plex's request count instead:
@@ -152,9 +152,9 @@ making their own; during a scan it should be non-zero.
 ## Everything 503s
 
 TheTVDB is unreachable, or the login is failing. `/health` shows the
-credential flags; `/<order>/selftest` names the step.
+credential flags, and `/tvdb/selftest` shows which step fails.
 
-The 503 is intentional — see
+The 503 is intentional. See
 [Plex Provider API Notes](Plex-Provider-API-Notes) for why an empty success
 would be much worse. Plex retries a 5xx; it commits permanently to an empty
 200.
@@ -168,12 +168,13 @@ once the upstream returns.
 docker logs -f tvdb-provider
 ```
 
-`TVDB_LOG_LEVEL=DEBUG` adds every match hint Plex sends, which is what you
-want for a matching problem and far too noisy for anything else. Credentials
+`TVDB_LOG_LEVEL=DEBUG` logs every request Plex sends, including match hints
+and the `episodeOrder` it asked for. That's what you want for a matching or
+ordering problem, and far too noisy for anything else. Credentials
 are never logged at any level.
 
 ## Reporting a bug
 
-Include the output of `/health` and `/<order>/selftest` (neither contains
-credentials), the Plex version, the library's agent, and — for a matching
-problem — the DEBUG line showing the hint Plex sent.
+Include the output of `/health` and `/tvdb/selftest?q=<show>` (neither
+contains credentials), the Plex version, the episode order the show is set
+to, and for a matching problem, the DEBUG line showing the hint Plex sent.

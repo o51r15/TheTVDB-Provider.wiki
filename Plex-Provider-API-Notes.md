@@ -17,33 +17,37 @@ manifest declares `Feature` entries. **Only two feature types exist:**
 | `match` | Plex posts hints, you return candidates |
 | `metadata` | Plex asks for an item by rating key, you return a document |
 
-There is no scanner hook, no ordering feature, no agent-preferences
-mechanism, and no way to add a setting to Plex's own UI. If you want a
-behaviour toggle, it lives in your service's environment, not in Plex.
+There's no scanner hook, no agent-preferences mechanism, and no way to add a
+general setting to Plex's UI. If you want a behaviour toggle, it lives in your
+service's environment, not in Plex.
+
+There is one exception, and 1.0.0 missed it: **episode orders**. A show
+document can carry a `SeasonType` list, and Plex puts its entries in the
+show's Episode ordering menu. See below.
 
 The identifier **must** start with `tv.plex.agents.custom.` or Plex rejects
 the registration outright.
 
 `Types` are numeric: `1` movie, `2` show, `3` season, `4` episode. Declare
-every type you serve — a provider that declares only `2` will never be asked
+every type you serve. A provider that declares only `2` will never be asked
 for a season.
 
 ## Paging arrives as query parameters
 
-The documented mechanism is the `X-Plex-Container-Start` /
-`X-Plex-Container-Size` headers. In practice Plex sends `start` and `size`
-as **query parameters** at least as often:
+The documented way is the `X-Plex-Container-Start` and
+`X-Plex-Container-Size` headers. On GETs, Plex sends the same names as
+**query parameters**:
 
 ```
-/library/metadata/season-78874-1/children?start=3&size=3
+/library/metadata/show-78874/extras?X-Plex-Container-Size=50&X-Plex-Container-Start=0
 ```
 
 Read both, query parameters first. A provider that only reads the headers
-returns the whole list every time, and Plex quietly re-processes the first
-items on every page.
+returns the same slice for every page, and Plex walks through the offsets
+getting identical results without complaining.
 
-Clamp `size` — a zero or negative value should not become an empty page by
-accident — and always report `totalSize` so Plex knows where the list ends.
+Plex sometimes sends a size of 0 just to read `totalSize`, so don't turn 0
+into 1. Always report `totalSize` so Plex knows where the list ends.
 
 ## Nested containers are objects, never arrays
 
@@ -70,7 +74,7 @@ the year as `year`, sometimes embedded in the title, sometimes absent. GUIDs
 turn up under `guid` and inside a `Guid` array.
 
 So read every plausible key and take the first non-empty one. This provider
-keeps explicit tuples — `TITLE_KEYS`, `FILE_KEYS`, `YEAR_KEYS`, `GUID_KEYS` —
+keeps explicit lists (`TITLE_KEYS`, `FILE_KEYS`, `YEAR_KEYS`, `GUID_KEYS`)
 rather than reaching for one name and hoping.
 
 Log the raw hint at `DEBUG`. When a show matches wrong, the hint is the only
@@ -78,15 +82,46 @@ evidence of what Plex actually asked for.
 
 ## Plex never sends an episode match
 
-Despite type 4 being declarable and matchable in principle, Plex's flow is:
+Type 4 can be declared, but Plex's flow is:
 
 1. match the **show**
 2. fetch the show's **seasons** with `includeChildren=1`
 3. fetch each season's **episodes**
 
-It never posts a type-4 match request. So episode matching is entirely a
-function of the ordering you serve under `/children` — which is exactly why
-one provider per season type works as an ordering mechanism.
+It never posts a type-4 match. So which episode a file lands on depends
+entirely on the numbering you serve for the seasons.
+
+## Episode orders: `SeasonType` and `episodeOrder`
+
+This is the part 1.0.0 got wrong. A show document can include a `SeasonType`
+list:
+
+```json
+"SeasonType": [
+  {"id": "tvdbAiring", "source": "tvdb", "tag": "Aired", "title": "TheTVDB (Aired Order)"},
+  {"id": "tvdbDvd",    "source": "tvdb", "tag": "DVD",   "title": "TheTVDB (DVD Order)"}
+]
+```
+
+Plex lists the `title` values in the show's **Edit → Advanced → Episode
+ordering**. `id` has to be plain ASCII. When the user picks one and refreshes,
+Plex sends it back on the show request as `episodeOrder`. Plex's metadata docs
+call the parameter `episodeOrdering`, but what Plex 1.43.5 actually sent was
+`episodeOrder`:
+
+```
+GET /library/metadata/show-78874?episodeOrder=tvdbDvd&includeChildren=1&updating=1&...
+```
+
+Two things that matter:
+
+- **Plex only sends the order on the show request.** It then fetches each
+  season by key, with no order attached. So the order has to be in the season
+  and episode keys, or the second request has no way to know it.
+- **An order the show doesn't have should return no seasons**, per Plex's
+  docs. Which means you shouldn't list an order that has no episodes behind
+  it, or the user can pick it and get an empty show. TheTVDB does have empty
+  orders, so check before listing.
 
 ## An empty 200 is authoritative, and permanent
 
@@ -107,8 +142,8 @@ Plex commit to a wrong answer forever.
 
 Worth repeating on its own, because it shapes every recovery procedure:
 
-- **Refresh metadata** — re-fetches documents for items already matched.
-- **Match / Fix match** — re-runs the match step.
+- **Refresh metadata** re-fetches documents for items already matched.
+- **Match / Fix match** re-runs the match step.
 - Changing the library's agent does not re-match anything by itself.
 
 So a configuration fix that changes *which* record a file maps to needs a
@@ -119,7 +154,7 @@ to remove and re-add the files.
 
 Plex asks for `/library/metadata/<key>/images` for shows, seasons and
 episodes. It is not in the feature list and not in any documentation found,
-but the requests are real, and a 404 is retried hard — eight times per show
+but the requests are real, and a 404 is retried hard, eight times per show
 in the logs that prompted this note.
 
 Implement it. Likewise `/extras`: return an empty container rather than
@@ -131,8 +166,8 @@ Plex treats the rating key as an opaque string and round-trips it. It becomes
 part of a URL path, so:
 
 - keep it to a safe character set and validate on the way in
-- make it parseable without ambiguity — `show-<id>`, `season-<id>-<n>`,
-  `ep-<id>` here
+- make it parseable without ambiguity: `show-<id>`,
+  `season-<id>-<order>-<n>` and `ep-<id>-<order>` here
 - reject anything that does not parse, rather than guessing. `season-78874`
   with no number is not "season 1"; it is a bug upstream of you, and
   answering it hides the bug.
@@ -151,12 +186,10 @@ show, the same season, the same artwork. Two consequences:
 The symptom of getting this wrong is a `/health` hit rate that looks fine but
 an `upstreamCalls` count that tracks Plex's request count.
 
-## Agents are library-level
+## Agents are library-level, orders are per show
 
-The agent is a property of the library. Plex's own *ordering* setting is
-per-show, but a provider cannot read or influence it — a forum answer put it
-plainly: the TVDB id is used to match the show as a whole, and Plex still
-applies the ordering set in its own UI to the episodes.
-
-So for a provider, per-show behaviour has to come from the provider's own
-configuration. Here that is `TVDB_ORDER_OVERRIDES`.
+The agent is set on the library, and there's no per-show agent override. The
+episode order is set per show, and a provider fills that menu through
+`SeasonType`. 1.0.0 had this backwards: it treated the order as something only
+the agent could decide, and worked around it with one agent per order and a
+per-series override list.

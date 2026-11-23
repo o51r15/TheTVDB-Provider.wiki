@@ -1,255 +1,326 @@
 # Endpoints
 
-The service listens on **8081**. Everything Plex uses lives under a per-order
-prefix; the operator endpoints sit at the root.
+The service listens on **8081**. Everything Plex uses is under `/tvdb`. The
+operator endpoints are at the top level.
 
-The sample output below is real, copied from a running instance.
+Sample output on this page is copied from a running instance.
 
 ## Operator endpoints
 
 ### `GET /health`
 
-Liveness plus a live picture of the cache. No credentials in the output —
-only whether each is set, so it is safe to paste into an issue.
+Whether the service is up, plus the cache counters. There are no credentials
+in it, only whether each one is set, so it's safe to paste into an issue.
 
 ```json
 {
-  "status": "ok",
   "apiKeyConfigured": true,
-  "pinConfigured": false,
+  "cache": {
+    "coalesced": 0,
+    "entries": 10,
+    "episodeTtl": 86400,
+    "evictions": 0,
+    "hitRate": 0.355,
+    "hits": 11,
+    "maxEntries": 2000,
+    "misses": 20,
+    "negativeHits": 0,
+    "negativeTtl": 300,
+    "staticTtl": 604800,
+    "ttl": 3600,
+    "upstreamCalls": 10,
+    "upstreamErrors": 0
+  },
   "language": "eng",
   "orderFallback": true,
-  "orderOverrides": {},
-  "selftest": "/aired/selftest?q=<show>",
-  "providers": {
-    "aired": {
-      "identifier": "tv.plex.agents.custom.tvdb.aired",
-      "path": "/aired",
-      "seasonType": "official",
-      "title": "TheTVDB (Aired Order)"
-    },
-    "dvd": {
-      "identifier": "tv.plex.agents.custom.tvdb.dvd",
-      "path": "/dvd",
-      "seasonType": "dvd",
-      "title": "TheTVDB (DVD Order)"
-    }
+  "pinConfigured": false,
+  "provider": {
+    "identifier": "tv.plex.agents.custom.tvdb",
+    "path": "/tvdb",
+    "title": "TheTVDB",
+    "version": "1.0.1"
   },
-  "cache": {
-    "entries": 157,
-    "hits": 251,
-    "misses": 324,
-    "hitRate": 0.437,
-    "negativeHits": 0,
-    "evictions": 0,
-    "upstreamCalls": 162,
-    "upstreamErrors": 0,
-    "coalesced": 0,
-    "maxEntries": 2000,
-    "ttl": 3600,
-    "episodeTtl": 86400,
-    "staticTtl": 604800,
-    "negativeTtl": 300
-  }
+  "selftest": "/tvdb/selftest?q=<show>",
+  "status": "ok"
 }
 ```
 
-Note that the provider key (`aired`) and the TheTVDB season type
-(`official`) are not the same string. The key and the path are what you use;
-the season type is what TheTVDB calls it.
+`upstreamCalls` is the number to watch. Once the cache is warm it should sit
+well below the number of requests Plex makes. Right after a restart the cache
+is empty, so the first scan shows a low hit rate and lots of calls. Judge it
+after it's been running a while.
 
-`upstreamCalls` is the number that matters. During a warm scan it should sit
-far below Plex's request count. Immediately after a restart the cache is
-empty, so a first scan legitimately shows a low hit rate and a high call
-count — judge it once it has been running a while.
-
-`coalesced` counts requests that waited on an in-flight call for the same key
-instead of making their own.
+`coalesced` counts requests that waited for an identical request already in
+flight instead of making their own call.
 
 ### `GET /orders`
 
-The live season types from TheTVDB, each flagged with whether this instance
-exposes it:
+TheTVDB's season types, read live:
 
 ```json
 {
-  "status": "ok",
   "seasonTypes": [
-    {"id": 1, "type": "official", "name": "Aired Order",         "registered": true},
-    {"id": 2, "type": "dvd",      "name": "DVD Order",           "registered": true},
-    {"id": 3, "type": "absolute", "name": "Absolute Order",      "registered": true},
-    {"id": 4, "type": "alternate","name": "Alternate Order",     "registered": true},
-    {"id": 5, "type": "regional", "name": "Regional Order",      "registered": false},
-    {"id": 6, "type": "altdvd",   "name": "Alternate DVD Order", "registered": false},
-    {"id": 7, "type": "alttwo",   "name": "Alternate Order 2",   "registered": false}
-  ]
+    {
+      "id": 1,
+      "name": "Aired Order",
+      "type": "official"
+    },
+    {
+      "id": 2,
+      "name": "DVD Order",
+      "type": "dvd"
+    },
+    {
+      "id": 3,
+      "name": "Absolute Order",
+      "type": "absolute"
+    },
+    {
+      "id": 4,
+      "name": "Alternate Order",
+      "type": "alternate"
+    },
+    {
+      "id": 5,
+      "name": "Regional Order",
+      "type": "regional"
+    },
+    {
+      "id": 6,
+      "name": "Alternate DVD Order",
+      "type": "altdvd"
+    },
+    {
+      "id": 7,
+      "name": "Alternate Order 2",
+      "type": "alttwo"
+    }
+  ],
+  "status": "ok"
 }
 ```
 
-Read from TheTVDB, not hardcoded. Use it to confirm a season type exists
-before adding it to `TVDB_ORDER_PROVIDERS`, and to get the exact spelling for
-a `TVDB_ORDER_OVERRIDES` entry.
+It's an authenticated call that needs no series id, so if it answers, your
+key and PIN work.
 
-### `GET /<order>/selftest?q=<show>`
+### `GET /tvdb/selftest?q=<show>`
 
-Walks the whole chain for one order — login, season types, search, series
-fetch, episode fetch, document mapping — and names the step that broke. `q`
-defaults to a known series if you leave it off.
+Walks the whole chain for one show: login, season types, search, the series
+record, its aired-order episodes, and the documents Plex would get. If
+something's broken it tells you which step. `q` defaults to a known series if
+you leave it off.
 
 ```json
 {
-  "status": "ok",
-  "order": "official",
-  "identifier": "tv.plex.agents.custom.tvdb.aired",
-  "query": "Firefly",
   "apiKeyConfigured": true,
+  "identifier": "tv.plex.agents.custom.tvdb",
+  "order": "official",
   "pinConfigured": false,
+  "query": "Firefly",
+  "status": "ok",
   "steps": {
+    "episodes": {
+      "count": 20,
+      "orderServed": "official",
+      "seasons": {
+        "0": 6,
+        "1": 14
+      }
+    },
     "login": "ok",
-    "seasonTypes": ["official", "dvd", "absolute", "alternate",
-                    "regional", "altdvd", "alttwo"],
-    "search": {"name": "Firefly", "seriesId": "78874", "resultCount": 6},
-    "series": "ok",
-    "episodes": {"count": 20, "orderServed": "official",
-                 "seasons": {"0": 6, "1": 14}},
     "mapped": {
-      "show": {"ratingKey": "show-78874", "title": "Firefly",
-               "year": 2002, "seasons": 2},
-      "firstEpisode": {"ratingKey": "ep-415679", "title": "Serenity",
-                       "index": 1, "parentIndex": 0, "absoluteIndex": 15},
-      "missingFields": []
-    }
+      "firstEpisode": {
+        "absoluteIndex": 15,
+        "index": 1,
+        "parentIndex": 0,
+        "ratingKey": "ep-415679",
+        "title": "Serenity"
+      },
+      "missingFields": [],
+      "show": {
+        "ratingKey": "show-78874",
+        "seasons": 2,
+        "title": "Firefly",
+        "year": 2002
+      }
+    },
+    "search": {
+      "name": "Firefly",
+      "resultCount": 6,
+      "seriesId": "78874"
+    },
+    "seasonTypes": [
+      "official",
+      "dvd",
+      "absolute",
+      "alternate",
+      "regional",
+      "altdvd",
+      "alttwo"
+    ],
+    "series": "ok"
   }
 }
 ```
 
-This is the first thing to run after a config change. `orderServed` is worth
-reading: if you asked for `dvd` and it says `official`, the fallback fired
-because the series has no DVD order.
-
-`missingFields` lists any mapped field that came back empty, which is how you
-tell a TheTVDB data gap from a provider bug.
+Run this first after changing anything. `missingFields` lists any mapped field
+that came back empty, which is how you tell a gap in TheTVDB's data from a bug
+here.
 
 ## Plex-facing endpoints
 
-Each registered order mounts the same set under its own prefix:
+### `GET /tvdb`
 
-| Season type | Path |
-|---|---|
-| `official` | `/aired` |
-| `dvd` | `/dvd` |
-| `absolute` | `/absolute` |
-| `alternate` | `/alternate` |
-| `regional` | `/regional` |
-| `altdvd` | `/altdvd` |
-| `alttwo` | `/alttwo` |
-| series default | `/default` |
-
-Note the one that is not a straight copy: the `official` season type is
-served at **`/aired`**, because that is what Plex users call it.
-
-Replace `<order>` below with one of those paths.
-
-### `GET /<order>`
-
-The manifest — a `MediaProvider` document. Plex fetches this when you add the
-URL under **Settings → Agents → Custom metadata providers**, and the
-identifier it carries is what the agent dropdown then offers.
+The manifest, a `MediaProvider` document. Plex fetches it when you add the URL
+under **Settings → Metadata Agents → Add Provider**.
 
 ```json
-{"MediaContainer": {"size": 1, "MediaProvider": [{
-  "identifier": "tv.plex.agents.custom.tvdb.dvd",
-  "title": "TheTVDB (DVD Order)",
-  "Feature": [
-    {"type": "match", "key": "/library/metadata/matches"},
-    {"type": "metadata", "key": "/library/metadata"}
-  ],
-  "Types": [{"type": 2}, {"type": 3}, {"type": 4}]
-}]}}
+{
+  "MediaProvider": {
+    "Feature": [
+      {
+        "key": "/library/metadata",
+        "type": "metadata"
+      },
+      {
+        "key": "/library/metadata/matches",
+        "type": "match"
+      }
+    ],
+    "Types": [
+      {
+        "Scheme": [
+          {
+            "scheme": "tv.plex.agents.custom.tvdb"
+          }
+        ],
+        "type": 2
+      },
+      {
+        "Scheme": [
+          {
+            "scheme": "tv.plex.agents.custom.tvdb"
+          }
+        ],
+        "type": 3
+      },
+      {
+        "Scheme": [
+          {
+            "scheme": "tv.plex.agents.custom.tvdb"
+          }
+        ],
+        "type": 4
+      }
+    ],
+    "identifier": "tv.plex.agents.custom.tvdb",
+    "title": "TheTVDB",
+    "version": "1.0.1"
+  }
+}
 ```
 
-Only `match` and `metadata` features exist in the Plex provider API. There is
-no scanner hook and no ordering feature — which is the whole reason ordering
-is expressed as one provider per season type. See
-[Episode Ordering](Episode-Ordering).
+Plex's provider API only has two features, `match` and `metadata`. Episode
+orders don't need a feature of their own. They're part of the show document,
+see below.
 
-Both `/<order>` and `/<order>/` answer, because Plex has been seen to ask for
-either.
+Both `/tvdb` and `/tvdb/` answer.
 
-### `POST /<order>/library/metadata/matches`
+### `POST /tvdb/library/metadata/matches`
 
-Match candidates. Plex posts hints — a title, a filename, sometimes a year,
-sometimes a GUID. The provider pulls an id hint out first (`{tvdb-78874}`,
-`{imdb-tt0303461}`, `{tmdb-1437}`), and only searches by title if there isn't
+Match candidates. Plex posts hints: a title, a filename, sometimes a year,
+sometimes a GUID. The provider looks for an id hint first (`{tvdb-78874}`,
+`{imdb-tt0303461}`, `{tmdb-1437}`) and only searches by title if there isn't
 one.
 
-Returns a container of `SearchResult` entries with `guid`, `name`, `year` and
-a `score`.
+Plex matches the **show**, then asks for its seasons with
+`includeChildren=1`. It doesn't send episode matches.
 
-Plex matches a **show**, then asks for its seasons with `includeChildren=1` —
-it never sends a type-4 episode match.
+### `GET /tvdb/library/metadata/<ratingKey>`
 
-### `GET /<order>/library/metadata/<ratingKey>`
+One item. For a show, the response includes a `SeasonType` list of the orders
+that show has. For Firefly:
 
-One item. Keys are:
+```json
+"SeasonType": [
+  {"id": "tvdbAiring",   "source": "tvdb", "tag": "Aired",    "title": "TheTVDB (Aired Order)"},
+  {"id": "tvdbDvd",      "source": "tvdb", "tag": "DVD",      "title": "TheTVDB (DVD Order)"},
+  {"id": "tvdbAbsolute", "source": "tvdb", "tag": "Absolute", "title": "TheTVDB (Absolute Order)"}
+]
+```
+
+When a show is set to one of those orders, Plex adds `episodeOrder` to the
+show request. This is a real request from Plex 1.43.5:
+
+```
+GET /tvdb/library/metadata/show-78874?episodeOrder=tvdbDvd&includeChildren=1&updating=1&X-Plex-Country=US&X-Plex-Language=en-US&X-Plex-Text-Format=markdown
+```
+
+Plain TheTVDB names (`dvd`, `absolute`) are accepted as well as Plex's
+`tvdbDvd` form. Asking for an order the show doesn't have returns no
+seasons, which is what Plex's documentation asks for.
+
+Keys:
 
 | Key | Type |
 |---|---|
-| `show-78874` | show (2) |
-| `season-78874-1` | season (3) |
-| `ep-415679` | episode (4) |
+| `show-78874` | show |
+| `season-78874-dvd-1` | season 1, in DVD order |
+| `ep-297999-dvd` | an episode, numbered for DVD order |
 
-Anything else 404s rather than guessing — `season-78874` with no number,
-`season--3`, `ep-`, and so on.
+Plex fetches seasons and episodes by key without saying which order it wants,
+so the order has to be in the key. 1.0.0's keys (`season-78874-1`,
+`ep-297999`) still work and are served in aired order.
 
-GUIDs follow `<identifier>://<type>/<ratingKey>`, so a show matched by the
-DVD-order provider carries
-`tv.plex.agents.custom.tvdb.dvd://2/show-78874`. The TheTVDB series id is
-readable straight out of it, which is what makes a future management UI cheap
-to build.
+Anything that doesn't parse gets a 404 rather than a guess: `season-78874`
+with no number, `season--3`, `ep-`, and so on.
 
-### `GET /<order>/library/metadata/<ratingKey>/children`
+GUIDs are `<identifier>://<type>/<ratingKey>`, for example
+`tv.plex.agents.custom.tvdb://show/show-78874`.
 
-Seasons of a show, or episodes of a season. Paged — see below.
+### `GET /tvdb/library/metadata/<ratingKey>/children`
 
-### `GET /<order>/library/metadata/<ratingKey>/grandchildren`
+Seasons of a show, or episodes of a season. For a show, `episodeOrder` picks
+the order. For a season, the order comes from its key. Paged, see below.
 
-Episodes of a show, flattened across seasons. Also paged.
+### `GET /tvdb/library/metadata/<ratingKey>/grandchildren`
 
-### `GET /<order>/library/metadata/<ratingKey>/extras`
+All of a show's episodes across seasons. Also paged, and also takes
+`episodeOrder`.
 
-Always an empty container. TheTVDB has no trailer data, and an empty
-container is the correct answer; omitting the route makes Plex log 404s.
+### `GET /tvdb/library/metadata/<ratingKey>/extras`
 
-### `GET /<order>/library/metadata/<ratingKey>/images`
+Always an empty container. TheTVDB has no trailers, and leaving the route out
+makes Plex log 404s.
 
-Artwork for a show, season or episode. This route exists because Plex asks
-for it even though it is not in the manifest's feature list — without it,
-real logs showed Plex retrying a 404 eight times per show.
+### `GET /tvdb/library/metadata/<ratingKey>/images`
+
+Artwork for a show, season or episode. Plex asks for this even though it isn't
+in the manifest. Without it, Plex retried a 404 eight times per show in the
+logs that led to adding it.
 
 ## Paging
 
-Plex sends paging as **query parameters** — `start` and `size` — and
-sometimes as the `X-Plex-Container-Start` / `X-Plex-Container-Size` headers.
-Query parameters are read first, headers second.
+Plex sends paging as the `X-Plex-Container-Start` and `X-Plex-Container-Size`
+query parameters on GETs, and sometimes as headers with the same names. Query
+parameters are read first.
 
 ```
-GET /dvd/library/metadata/season-78874-1/children?start=0&size=3
-GET /dvd/library/metadata/season-78874-1/children?start=3&size=3
+GET /tvdb/library/metadata/show-78874/extras?X-Plex-Container-Size=50&X-Plex-Container-Start=0
 ```
 
-Every container reports `totalSize` alongside `size` and `offset`, so Plex
+Every container reports `totalSize` along with `size` and `offset`, so Plex
 knows when to stop.
 
 ## Container shape
 
-Two rules that are easy to get wrong and fail silently:
+Two rules that fail silently if you get them wrong:
 
 - A nested container is an **object**, never a bare array:
   `{"size": 3, "Metadata": [...]}`.
-- An empty `200` is treated by Plex as authoritative — "this show has no
-  episodes" — and the resulting `local://` stubs are permanent. So an
-  upstream failure must return **5xx or 404**, never an empty success. The
-  provider answers `503` when TheTVDB is unreachable for exactly this reason.
+- Plex treats an empty `200` as the truth ("this show has no episodes"), and
+  the `local://` stubs it then creates are permanent. So when TheTVDB can't be
+  reached, the answer has to be a **5xx or 404**, never an empty success. The
+  provider answers `503` for exactly this reason.
 
-More of this in [Plex Provider API Notes](Plex-Provider-API-Notes).
+More in [Plex Provider API Notes](Plex-Provider-API-Notes).

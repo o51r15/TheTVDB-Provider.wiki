@@ -1,35 +1,36 @@
 # tvdb-provider
 
-Plex metadata provider for TheTVDB, and for the episode orderings Plex
-removes on **3 December 2026**.
+A Plex metadata provider for TheTVDB, including the DVD, absolute and other
+episode orders that Plex loses when it drops TheTVDB on **3 December 2026**.
 
 The [README](https://github.com/o51r15/TheTVDB-Provider) covers installation
-and Plex setup. These pages are the reference material.
+and Plex setup. These pages are the reference.
 
-- **[Configuration](Configuration)** — every environment variable, with
-  defaults and the reason it exists.
-- **[Endpoints](Endpoints)** — the HTTP surface each provider path exposes.
-- **[Episode Ordering](Episode-Ordering)** — the season types, what Plex is
-  actually losing, and how per-series overrides work. Start here if you came
-  for DVD or absolute order.
-- **[Plex Provider API Notes](Plex-Provider-API-Notes)** — undocumented
-  behaviour of Plex's provider API, each entry recorded from a failure it
-  caused.
-- **[Troubleshooting](Troubleshooting)** — start here when nothing matches.
+- **[Configuration](Configuration)**: every environment variable, its default
+  and why it's there
+- **[Endpoints](Endpoints)**: the HTTP side, with real sample output
+- **[Episode Ordering](Episode-Ordering)**: how orders get from TheTVDB into
+  Plex's Episode ordering menu. Start here if you came for DVD or absolute
+  order
+- **[Plex Provider API Notes](Plex-Provider-API-Notes)**: undocumented
+  behaviour in Plex's provider API, mostly found by having things break
+- **[Troubleshooting](Troubleshooting)**: start here when nothing matches
 
 ## The short version
 
-A provider cannot add an entry to Plex's episode-ordering dropdown; the
-contract exposes only `metadata` and `match`. So each TheTVDB season type is
-registered as its own provider with its own identifier, and **choosing the
-agent is how you choose the order**.
+There's one provider, at `/tvdb`. Each show tells Plex which TheTVDB episode
+orders it has, and Plex lists them under the show's **Edit → Advanced →
+Episode ordering**. You pick the order per show, the same way you did with
+Plex's built-in TheTVDB agent.
 
-| Path | Season type | Agent name in Plex |
-|---|---|---|
-| `/aired` | `official` | TheTVDB (Aired Order) |
-| `/dvd` | `dvd` | TheTVDB (DVD Order) |
-| `/absolute` | `absolute` | TheTVDB (Absolute Order) |
-| `/alternate` | `alternate` | TheTVDB (Alternate Order) |
+## A correction to 1.0.0
 
-`TVDB_ORDER_OVERRIDES=78874:dvd` adds per-series exceptions, so a single
-library can hold aired-order shows and absolute-order anime at the same time.
+1.0.0 was built on the belief that a provider can't add anything to Plex's
+Episode ordering menu. So it registered a separate provider for each order
+(`/aired`, `/dvd`, `/absolute`, `/alternate`), and you picked the order by
+picking the agent, plus a `TVDB_ORDER_OVERRIDES` list for exceptions.
+
+That was wrong. Plex's provider documentation describes a `SeasonType` list on
+the show response that does exactly this, and we missed it. 1.0.1 uses it, and
+the per-order providers and the overrides list are gone. If you're on 1.0.0,
+see **Upgrading from 1.0.0** in the README.
