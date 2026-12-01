@@ -135,6 +135,9 @@ back.
 It doesn't say what happens to watch state, view counts, collections or
 playlists. Try it on a test library before converting one you care about.
 
+Coming from Plex's built-in TheTVDB agent, shows keep the same series: Plex
+sends the old agent's id with each match and the provider matches on it.
+
 Also, **a refresh never re-matches.** Items that failed to match are stored as
 `local://` stubs and stay that way. Only a new scan of a file Plex hasn't
 seen, or a manual **Fix Match**, creates a new match.

@@ -23,6 +23,10 @@ orders it has, and Plex lists them under the show's **Edit → Advanced →
 Episode ordering**. You pick the order per show, the same way you did with
 Plex's built-in TheTVDB agent.
 
+Since 1.1.0 each library also gets its own language and rating country from
+its Plex settings, so one provider can serve libraries in different
+languages. See [Configuration](Configuration).
+
 ## A correction to 1.0.0
 
 1.0.0 was built on the belief that a provider can't add anything to Plex's

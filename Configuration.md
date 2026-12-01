@@ -60,13 +60,37 @@ in 1.0.1 and are ignored if they're still set.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `TVDB_LANGUAGE` | `eng` | Preferred translation and artwork language, 3-letter TheTVDB code |
-| `TVDB_LANGUAGE_FALLBACKS` | `eng` | Tried in order when the preferred language has no translation |
+| `TVDB_LANGUAGE` | | Unset: each library's own language. Set: that language for every library. A TheTVDB code (`eng`, `deu`, `pt` for Brazilian, `por` for Portugal) |
+| `TVDB_LANGUAGE_FALLBACKS` | `eng` | Tried in order when the library's language has no translation |
 | `TVDB_ARTWORK_LANGUAGE_FILTER` | `true` | Drop artwork in an unwanted language |
 
-Translations are preferred over the base record, because TheTVDB returns a
-series' original-language text there. A Japanese show reads in romaji
-without this.
+Plex sends every request with the library's language and certification
+country (`X-Plex-Language: de-DE`, `X-Plex-Country: DE`). The language is
+the library's **General** setting in Plex, and the country is **Advanced →
+Certification country**. So with `TVDB_LANGUAGE` unset, a German library and
+an English one can use the same provider and each gets its own language.
+Setting `TVDB_LANGUAGE` overrides that for every library. It has no effect on
+the country.
+
+Before 1.1.0, `TVDB_LANGUAGE` defaulted to `eng` and was the only way to pick
+a language. If you set it for that reason, remove it and let Plex decide.
+
+Plex sends two-letter codes and TheTVDB uses three-letter ones. The
+conversion follows the ISO standards, with TheTVDB's regional entries
+handled first: `pt-BR` is Brazilian Portuguese (`pt`) and plain `pt` is
+Portugal's (`por`), `zh-TW` is `zhtw`, `zh-HK` is Cantonese (`yue`) and `zh`
+is `zho`. Norwegian `nb` and `nn` both go to `nor`. A language Plex sends
+that TheTVDB doesn't have falls back to English.
+
+Titles, summaries and episode names are taken one field at a time: the
+library's language, then `TVDB_LANGUAGE_FALLBACKS`, then the base record,
+which TheTVDB keeps in the show's original language. Without the fallback an
+untranslated Japanese show would read in romaji.
+
+Age ratings use the country. TheTVDB lists one rating per country, and the
+provider sends the one for the library's certification country, then the
+show's own country, then the US. Non-US ratings go to Plex with a country
+prefix (`gb/18`), and Plex shows just the `18`.
 
 The artwork filter is not absolute: posters are ranked by language, then by
 TheTVDB community score, with textless art ranked above a wrong-language
@@ -89,6 +113,14 @@ A provider cannot influence Plex's scanner at all, so an id hint in the
 folder name is the only reliable way to pin a show that keeps matching
 wrong. `{imdb-…}` and `{tmdb-…}` resolve through `/search/remoteid`, which
 covers Sonarr-managed folders that carry no TheTVDB id.
+
+The same setting covers ids Plex passes on from a library's previous agent.
+When a library is switched from Plex's built-in TheTVDB agent, each match
+request carries that agent's id (`com.plexapp.agents.thetvdb://78874?lang=en`)
+and the show is matched on it without a title search. `tvdb://`, HAMA's
+`tvdb-` ids and IMDb and TMDB ids are read too. IMDb and TMDB ids are looked
+up on TheTVDB and only a TV series counts, because TMDB uses the same numbers
+for shows and movies.
 
 ## Metadata shaping
 
@@ -136,7 +168,7 @@ evictions, upstream calls and coalesced requests.
 | `TVDB_TOKEN_TTL` | `2592000` | Forces a re-login before this elapses |
 | `TVDB_IDENTIFIER` | `tv.plex.agents.custom.tvdb` | The provider's identifier. Changing it means every show has to match again |
 | `TVDB_TITLE` | `TheTVDB` | The agent name in Plex, and the start of each order's name in the Episode ordering menu |
-| `TVDB_VERSION` | `1.0.1` | Reported in the manifest |
+| `TVDB_VERSION` | `1.1.0` | Reported in the manifest |
 | `TVDB_LOG_LEVEL` | `INFO` | `DEBUG` logs every request Plex sends, including the match hints and the order it asked for |
 
 `TVDB_IDENTIFIER` must start with `tv.plex.agents.custom.` or Plex rejects the

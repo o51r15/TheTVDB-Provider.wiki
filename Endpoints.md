@@ -31,14 +31,14 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "upstreamCalls": 10,
     "upstreamErrors": 0
   },
-  "language": "eng",
+  "languageOverride": null,
   "orderFallback": true,
   "pinConfigured": false,
   "provider": {
     "identifier": "tv.plex.agents.custom.tvdb",
     "path": "/tvdb",
     "title": "TheTVDB",
-    "version": "1.0.1"
+    "version": "1.1.0"
   },
   "selftest": "/tvdb/selftest?q=<show>",
   "status": "ok"
@@ -215,7 +215,7 @@ under **Settings → Metadata Agents → Add Provider**.
     ],
     "identifier": "tv.plex.agents.custom.tvdb",
     "title": "TheTVDB",
-    "version": "1.0.1"
+    "version": "1.1.0"
   }
 }
 ```
@@ -229,9 +229,11 @@ Both `/tvdb` and `/tvdb/` answer.
 ### `POST /tvdb/library/metadata/matches`
 
 Match candidates. Plex posts hints: a title, a filename, sometimes a year,
-sometimes a GUID. The provider looks for an id hint first (`{tvdb-78874}`,
-`{imdb-tt0303461}`, `{tmdb-1437}`) and only searches by title if there isn't
-one.
+sometimes a GUID. The provider looks for an id first: a GUID from the
+library's previous agent (`com.plexapp.agents.thetvdb://78874`, `tvdb://`,
+`imdb://`, `tmdb://`), then an id hint in the name (`{tvdb-78874}`,
+`{imdb-tt0303461}`, `{tmdb-1437}`). It only searches by title if there isn't
+one, and the candidates come back in the library's language.
 
 Plex matches the **show**, then asks for its seasons with
 `includeChildren=1`. It doesn't send episode matches.

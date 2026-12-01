@@ -111,19 +111,42 @@ Then **Fix match** on the show. Set `TVDB_LOG_LEVEL=DEBUG` first if you want
 to see the hint Plex is actually sending; the title Plex sends is often not
 the folder name you expect.
 
+### Coming from another agent
+
+Switching a library from Plex's built-in TheTVDB agent shouldn't move any show
+to a different series. Plex sends that agent's id with each match, and the
+provider uses it before searching by title. If shows do get matched by title,
+check the DEBUG log for a `guid` in the match hints. Coming from another
+custom provider, Plex didn't send one in testing, so those shows are matched
+by title like a new library.
+
 ## Posters or titles in the wrong language
 
-Set `TVDB_LANGUAGE` (3-letter TheTVDB code, e.g. `eng`) and
-`TVDB_LANGUAGE_FALLBACKS`. Artwork is ranked by language first, then by
-TheTVDB community score, with textless art preferred over a wrong-language
+The language comes from the library's **General** settings in Plex. Check
+that first, then Refresh Metadata. If titles stay in one language whatever the
+library says, `TVDB_LANGUAGE` is set in your `.env`. That overrides every
+library; remove it to let Plex decide. `/health` shows it as
+`languageOverride`.
+
+TheTVDB doesn't translate everything. Anything missing in the library's
+language comes through in English (or whatever `TVDB_LANGUAGE_FALLBACKS`
+says), then the original language. Artwork is ranked by language first, then
+by TheTVDB community score, with textless art preferred over a wrong-language
 poster.
 
 The filter is not absolute: if filtering would leave an image type empty, the
 best available is kept, so a show with only Japanese posters still gets one.
 That's deliberate: an empty poster slot is worse than a foreign one.
 
-Titles come from `/series/{id}/translations/{lang}` where available, because
-the base record carries the original-language text.
+Titles come from `/series/{id}/translations/{lang}` and episode lists from
+`/series/{id}/episodes/{type}/{lang}` where available, because the base
+record carries the original-language text.
+
+## The age rating is for the wrong country
+
+Ratings follow the library's **Advanced → Certification country**. If
+TheTVDB has no rating for that country, the show's own country is used, then
+the US. A rating Plex shows as `18` for a UK library is sent as `gb/18`.
 
 ## Season thumbnails are missing
 

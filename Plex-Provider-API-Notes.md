@@ -74,8 +74,35 @@ the year as `year`, sometimes embedded in the title, sometimes absent. GUIDs
 turn up under `guid` and inside a `Guid` array.
 
 So read every plausible key and take the first non-empty one. This provider
-keeps explicit lists (`TITLE_KEYS`, `FILE_KEYS`, `YEAR_KEYS`, `GUID_KEYS`)
-rather than reaching for one name and hoping.
+keeps explicit lists (`TITLE_KEYS`, `FILE_KEYS`, `YEAR_KEYS`) rather than
+reaching for one name and hoping, and reads GUIDs from `guid`, `guids` and
+`Guid`.
+
+## What Plex sends about the previous agent
+
+Captured from Plex 1.43.5. When a library is switched from the built-in
+TheTVDB agent, the match POST carries the old agent's GUID as a single string
+in `guid`:
+
+```json
+{"type": 2, "title": "Abby's", "year": 2019,
+ "guid": "com.plexapp.agents.thetvdb://354020?lang=de", ...}
+```
+
+The `?lang=` is the old agent's language, not the library's. Coming from
+another custom provider, there's no `guid` at all, only the title, year and
+filename. `plex://` GUIDs from Plex's own agents were never seen.
+
+## Language and country arrive with every request
+
+Plex sends the library's language and certification country on every call:
+as `X-Plex-Language` and `X-Plex-Country` query parameters on a GET, and as
+headers on a match POST. The language can be `de` or `de-DE`, and the
+country is two letters (`DE`, `GB`). The language is the library's General
+setting; the country is under Advanced.
+
+For ratings, Plex accepts a country prefix: `gb/18` sent for a UK library
+is shown as `18`. US ratings are sent bare (`TV-MA`).
 
 Log the raw hint at `DEBUG`. When a show matches wrong, the hint is the only
 evidence of what Plex actually asked for.
