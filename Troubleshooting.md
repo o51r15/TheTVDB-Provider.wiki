@@ -122,7 +122,15 @@ by title like a new library.
 
 ## Posters or titles in the wrong language
 
-The language comes from the library's **General** settings in Plex. Check
+Two version-specific cases first:
+
+- **Anime episodes in Japanese in an English (or other) library**, while the
+  show title is right: that's 1.0.x. Update to 1.1.0 or later and Refresh
+  Metadata.
+- **English episode titles in a Japanese library**: that's 1.1.0. Update to
+  1.1.1 or later and Refresh Metadata.
+
+Otherwise, the language comes from the library's **General** settings in Plex. Check
 that first, then Refresh Metadata. If titles stay in one language whatever the
 library says, `TVDB_LANGUAGE` is set in your `.env`. That overrides every
 library; remove it to let Plex decide. `/health` shows it as
@@ -193,6 +201,13 @@ would be much worse. Plex retries a 5xx; it commits permanently to an empty
 
 Transport failures and 5xx are not negative-cached, so recovery is immediate
 once the upstream returns.
+
+## `exec format error` on ARM
+
+The image you pulled has no ARM build. Images are built for `linux/arm64`
+from 1.1.1 on, so `:latest` works on a Raspberry Pi 4 or 5 and other ARM64
+machines. A pin to `:1.1.0` or earlier is amd64 only. 32-bit ARM
+(`armv7`, older Pis or a 32-bit OS) isn't built.
 
 ## Logs
 

@@ -1,10 +1,10 @@
 # tvdb-provider
 
 A Plex metadata provider for TheTVDB, including the DVD, absolute and other
-episode orders that Plex loses when it drops TheTVDB on **3 December 2026**.
+episode orders Plex drops along with TheTVDB on **3 December 2026**.
 
-The [README](https://github.com/o51r15/TheTVDB-Provider) covers installation
-and Plex setup. These pages are the reference.
+The [README](https://github.com/o51r15/TheTVDB-Provider) covers installation,
+Plex setup and upgrading. These pages are the reference.
 
 - **[Configuration](Configuration)**: every environment variable, its default
   and why it's there
@@ -27,14 +27,8 @@ Since 1.1.0 each library also gets its own language and rating country from
 its Plex settings, so one provider can serve libraries in different
 languages. See [Configuration](Configuration).
 
-## A correction to 1.0.0
+## Coming from 1.0.0
 
-1.0.0 was built on the belief that a provider can't add anything to Plex's
-Episode ordering menu. So it registered a separate provider for each order
-(`/aired`, `/dvd`, `/absolute`, `/alternate`), and you picked the order by
-picking the agent, plus a `TVDB_ORDER_OVERRIDES` list for exceptions.
-
-That was wrong. Plex's provider documentation describes a `SeasonType` list on
-the show response that does exactly this, and we missed it. 1.0.1 uses it, and
-the per-order providers and the overrides list are gone. If you're on 1.0.0,
-see **Upgrading from 1.0.0** in the README.
+1.0.0 picked the order by agent, one provider per order. 1.0.1 replaced that
+with the per-show menu above. [Episode Ordering](Episode-Ordering#a-correction-to-100)
+explains what changed, and the README's **Upgrading** section says what to do.

@@ -87,6 +87,11 @@ library's language, then `TVDB_LANGUAGE_FALLBACKS`, then the base record,
 which TheTVDB keeps in the show's original language. Without the fallback an
 untranslated Japanese show would read in romaji.
 
+The exception is a library set to the show's own language. A Japanese
+library on an anime gets the base record's Japanese, not the English
+fallback. (Before 1.1.1, season episode lists got this wrong and showed
+English.)
+
 Age ratings use the country. TheTVDB lists one rating per country, and the
 provider sends the one for the library's certification country, then the
 show's own country, then the US. Non-US ratings go to Plex with a country

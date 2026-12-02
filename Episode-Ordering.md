@@ -1,11 +1,11 @@
 # Episode Ordering
 
-This is why the project exists. If your anime or DVD-order shows are about to
-stop updating, this is the page.
+This is why the project exists. If your anime or DVD-order shows stopped
+updating when Plex dropped TheTVDB, this is the page.
 
 ## What Plex is removing
 
-On **3 December 2026** TheTVDB stops being a metadata source in Plex, after
+From **3 December 2026** TheTVDB is no longer a metadata source in Plex, after
 Plex and TheTVDB's owner didn't agree new terms.
 
 Plex says nothing gets deleted: existing libraries and metadata stay as they
@@ -64,7 +64,7 @@ released so far, not counting specials.
 `TVDB_ORDER_OVERRIDES` for per-show exceptions. This page used to explain why
 that was the only option.
 
-It wasn't. We missed the `SeasonType` part of Plex's provider docs, which is
+It wasn't. I missed the `SeasonType` part of Plex's provider docs, which is
 exactly the per-show menu this page said couldn't be done. 1.0.1 removes the
 per-order providers and the overrides, and uses Plex's menu instead.
 
