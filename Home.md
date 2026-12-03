@@ -27,6 +27,10 @@ Since 1.1.0 each library also gets its own language and rating country from
 its Plex settings, so one provider can serve libraries in different
 languages. See [Configuration](Configuration).
 
+It runs in Docker (x86-64 and ARM64), or since 1.2.0 as a single Windows exe
+attached to each release; see the
+[Windows README](https://github.com/o51r15/TheTVDB-Provider/blob/main/windows/README.md).
+
 ## Coming from 1.0.0
 
 1.0.0 picked the order by agent, one provider per order. 1.0.1 replaced that
