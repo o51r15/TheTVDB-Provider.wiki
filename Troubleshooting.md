@@ -46,7 +46,12 @@ ERROR TheTVDB rejected the API key and no TVDB_PIN is set - a
       user-supported project key needs each subscriber PIN
 ```
 
-Three causes, in rough order of likelihood:
+If the message says the key **does not look like a TheTVDB v4 key**, that's
+the problem, not the PIN: a v4 key is 36 characters,
+`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`. Copy it again from TheTVDB's API page.
+(1.2.0 and later put back dashes that got lost; 1.1.x needs them typed.)
+
+Otherwise, three causes, in rough order of likelihood:
 
 - **Missing PIN.** v4 keys are per-project. A user-supported key needs each
   end user's subscriber PIN in `TVDB_PIN`.
@@ -54,7 +59,8 @@ Three causes, in rough order of likelihood:
 - **Wrong key.** v3 keys do not work against the v4 API.
 
 The provider distinguishes "key wrong" from "PIN unset" in the message, so
-read which one it said.
+read which one it said. "Could not reach TheTVDB" is different again: the key
+wasn't checked at all, usually because of DNS or a firewall.
 
 ## Episodes lost their metadata after changing the order
 

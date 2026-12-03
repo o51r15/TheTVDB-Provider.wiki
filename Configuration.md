@@ -31,6 +31,11 @@ If your key requires payment you are invoiced, and an unpaid key **expires
 after 7 days**, which shows up as that same startup error rather than a
 quiet failure mid-scan.
 
+A v4 key looks like `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`. Since 1.2.0 a key
+pasted without its dashes, or with quotes or spaces around it, is put back in
+that form, and the log says so. A key in any other shape, such as an old
+16-character v3 key, is named as the problem when TheTVDB refuses it.
+
 Neither value is ever logged, echoed in a response, or written to disk.
 `/health` reports only whether each is set.
 
@@ -181,7 +186,7 @@ evictions, upstream calls and coalesced requests.
 | `TVDB_TOKEN_TTL` | `2592000` | Forces a re-login before this elapses |
 | `TVDB_IDENTIFIER` | `tv.plex.agents.custom.tvdb` | The provider's identifier. Changing it means every show has to match again |
 | `TVDB_TITLE` | `TheTVDB` | The agent name in Plex, and the start of each order's name in the Episode ordering menu |
-| `TVDB_VERSION` | `1.1.1` | Reported in the manifest |
+| `TVDB_VERSION` | `1.2.0` | Reported in the manifest |
 | `TVDB_LOG_LEVEL` | `INFO` | `DEBUG` logs every request Plex sends, including the match hints and the order it asked for |
 
 `TVDB_IDENTIFIER` must start with `tv.plex.agents.custom.` or Plex rejects the

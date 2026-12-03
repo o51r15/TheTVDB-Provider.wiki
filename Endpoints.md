@@ -38,7 +38,7 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "identifier": "tv.plex.agents.custom.tvdb",
     "path": "/tvdb",
     "title": "TheTVDB",
-    "version": "1.1.1"
+    "version": "1.2.0"
   },
   "selftest": "/tvdb/selftest?q=<show>",
   "status": "ok"
@@ -215,7 +215,7 @@ under **Settings → Metadata Agents → Add Provider**.
     ],
     "identifier": "tv.plex.agents.custom.tvdb",
     "title": "TheTVDB",
-    "version": "1.1.1"
+    "version": "1.2.0"
   }
 }
 ```
