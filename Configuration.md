@@ -134,8 +134,16 @@ for shows and movies.
 | `TVDB_INCLUDE_CAST` | `true` | Emit a `Role` array |
 | `TVDB_INCLUDE_CREW` | `true` | Include non-actor people |
 | `TVDB_MAX_CAST` | `40` | Cap on cast entries |
+| `TVDB_CAST_IMAGE_TYPE` | `character` | Cast thumbnails: `character` or `person`. From 1.2.0 |
 | `TVDB_COLLECTIONS_FROM_NETWORKS` | `false` | A collection per network |
 | `TVDB_COLLECTIONS_FROM_GENRES` | `false` | A collection per genre |
+
+TheTVDB keeps two images for a cast member: the character's (`image`) and the
+actor's own photo (`personImgURL`). The default sends the character image. For
+anime that's a drawing of the character, so `person` sends the actor's photo
+instead, which is what Plex's built-in TheTVDB agent showed. A cast member
+with no photo falls back to the character image. Any value other than
+`person` means `character`. Run Refresh Metadata after changing it.
 
 ## Caching
 
