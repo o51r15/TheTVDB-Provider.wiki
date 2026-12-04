@@ -93,6 +93,12 @@ files from the library and re-add them, after the underlying cause is fixed.
 
 Underlying causes worth checking:
 
+- **Whole seasons of "Episode 1", "Episode 2"…, often in a library that used
+  Plex's own agent before.** Before 1.2.1 a season whose show came with a
+  `plex://` id, or with only a title, got no match. Update to 1.2.1 or later,
+  then run **Fix Match** on the show and pick the same series. Refreshing a
+  single episode in such a season logs `Missing parameters for match
+  request` in Plex and never finishes; that's the same cause.
 - The provider answered an empty `200` during an upstream outage. It should
   answer `503`; if you see empty containers in the logs during an outage,
   that is a bug worth reporting.

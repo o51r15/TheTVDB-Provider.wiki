@@ -186,7 +186,7 @@ evictions, upstream calls and coalesced requests.
 | `TVDB_TOKEN_TTL` | `2592000` | Forces a re-login before this elapses |
 | `TVDB_IDENTIFIER` | `tv.plex.agents.custom.tvdb` | The provider's identifier. Changing it means every show has to match again |
 | `TVDB_TITLE` | `TheTVDB` | The agent name in Plex, and the start of each order's name in the Episode ordering menu |
-| `TVDB_VERSION` | `1.2.0` | Reported in the manifest |
+| `TVDB_VERSION` | `1.2.1` | Reported in the manifest |
 | `TVDB_LOG_LEVEL` | `INFO` | `DEBUG` logs every request Plex sends, including the match hints and the order it asked for |
 
 `TVDB_IDENTIFIER` must start with `tv.plex.agents.custom.` or Plex rejects the
