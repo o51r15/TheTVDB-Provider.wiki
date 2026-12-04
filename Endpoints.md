@@ -301,6 +301,15 @@ Artwork for a show, season or episode. Plex asks for this even though it isn't
 in the manifest. Without it, Plex retried a 404 eight times per show in the
 logs that led to adding it.
 
+It's also what Plex reads when you open **Edit → Poster / Background /
+Logo / Square Art**, so everything there comes from this list. A show gets
+TheTVDB's posters, backgrounds, ClearLogo (Logo) and icon (Square Art). A
+season gets that season's own posters for the order in its key (from 1.3.0;
+before that it got the whole show's art). With `FANART_API_KEY` set,
+fanart.tv's art follows TheTVDB's, and an aired-order season gets fanart.tv's
+season posters too. See
+[Configuration](Configuration#fanarttv-artwork-optional).
+
 ## Paging
 
 Plex sends paging as the `X-Plex-Container-Start` and `X-Plex-Container-Size`

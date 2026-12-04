@@ -207,6 +207,9 @@ All three are from 1.3.0, and need a **Refresh Metadata** on the show.
 - **Logo:** from TheTVDB's ClearLogo artwork. A logo in a different language
   from the library is left out, since it's mostly text.
 - **Square art:** from TheTVDB's series icon artwork. Many shows have none.
+- **fanart.tv art:** only with `FANART_API_KEY` set; `/health` shows
+  `fanart.enabled`. If you added the Fanart.tv-Provider to the agent, remove
+  it: Plex never offers an additional provider's art in its Edit lists.
 
 ## Season thumbnails are missing
 

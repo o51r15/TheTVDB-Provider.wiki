@@ -172,6 +172,55 @@ library Plex's built-in agent used. The provider checks the file exists
 before sending it, and remembers the answer for `TVDB_STATIC_CACHE_TTL`.
 `TVDB_THEME_BASE` changes the host.
 
+## fanart.tv artwork (optional)
+
+| Variable | Default | What it does |
+|---|---|---|
+| `FANART_API_KEY` | | A fanart.tv project API key. Turns the artwork on. From 1.3.0 |
+| `FANART_CLIENT_KEY` | | A fanart.tv VIP member's personal key, sent along with it |
+| `FANART_LANGUAGES` | `en,00` | Art languages to prefer after the library's own. `00` is textless |
+| `FANART_MAX_PER_TYPE` | `20` | Most images of each kind to send. `0` for no limit |
+| `FANART_CACHE_TTL` | `86400` | Seconds to keep a show's fanart.tv record |
+| `FANART_TIMEOUT` | `10` | Seconds to wait for fanart.tv |
+| `FANART_API_BASE` | `https://webservice.fanart.tv/v3` | |
+
+With a fanart.tv key (free at [fanart.tv](https://fanart.tv/)), fanart.tv's
+art is added after TheTVDB's. Plex lists all of it under the show's **Edit →
+Poster / Background / Logo / Square Art**, and season posters under each
+season's Edit.
+
+| fanart.tv | Plex |
+|---|---|
+| `tvposter` | Poster |
+| `showbackground` | Background |
+| `hdtvlogo`, `clearlogo` | Logo |
+| `tvsquare` | Square Art |
+| `seasonposter` | Season poster, aired order only |
+| `seasonthumb` | Season background, aired order only |
+
+fanart.tv finds shows by their TheTVDB id, so every show can have art there.
+TheTVDB's own art stays first, so its best poster and background stay the
+defaults; fanart.tv's are there to pick. Within each kind, the library's
+language comes first (or `TVDB_LANGUAGE` when it's set), then
+`FANART_LANGUAGES` in order, most liked first. Backgrounds put textless art
+first. Art in other languages is only used when there's nothing in a wanted
+one.
+
+fanart.tv numbers seasons the way aired order does, so a season in DVD,
+absolute or another order gets TheTVDB's season posters only, rather than
+fanart.tv art for a different season.
+
+Put the key here, not in a separate fanart.tv provider in the agent. Plex
+builds the Edit lists from the primary provider only; an additional provider
+can only fill a slot that's empty, with its first image. That's why the
+Fanart.tv-Provider was retired and fanart.tv is built in.
+
+Art is never worth failing a request over. If fanart.tv is slow or down, the
+provider tries once more, then leaves fanart.tv alone for
+`TVDB_NEGATIVE_CACHE_TTL` seconds and sends TheTVDB's art on its own. A
+show fanart.tv has nothing for is remembered as such. The keys are never
+logged or echoed; `/health` shows `fanart.enabled` and the cache counters.
+
 ## Caching
 
 | Variable | Default | What it does |

@@ -27,6 +27,10 @@ Since 1.1.0 each library also gets its own language and rating country from
 its Plex settings, so one provider can serve libraries in different
 languages. See [Configuration](Configuration).
 
+From 1.3.0, a fanart.tv API key adds fanart.tv's posters, backgrounds, logos
+and square art to TheTVDB's, so Plex can offer them under the show's Edit.
+It's optional. See [Configuration](Configuration#fanarttv-artwork-optional).
+
 It runs in Docker (x86-64 and ARM64), or since 1.2.0 as a single Windows exe
 attached to each release; see the
 [Windows README](https://github.com/o51r15/TheTVDB-Provider/blob/main/windows/README.md).

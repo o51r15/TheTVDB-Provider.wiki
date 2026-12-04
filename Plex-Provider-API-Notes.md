@@ -195,6 +195,14 @@ Image `type` values Plex accepts: `coverPoster`, `background`, `snapshot`,
 banners sent as anything else were never stored, so this provider stopped
 sending them in 1.3.0.
 
+The Edit dialog's Poster, Background, Logo and Square Art lists come from the
+**primary** provider only. Opening one makes Plex call the primary's `/images`;
+an additional provider in the same agent is never asked. All an additional
+provider's art can do is fill a slot that's empty, with its first image. So a
+separate artwork-only provider can't offer choices; the art has to come from
+the primary, which is why fanart.tv is built into this one and the
+Fanart.tv-Provider was retired.
+
 A show's `theme` is a URL to an MP3. Plex stores it and plays it; Plex's own
 theme library is `https://tvthemes.plexapp.com/<tvdb id>.mp3`. Only send a
 URL that exists.
