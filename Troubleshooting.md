@@ -88,8 +88,9 @@ Check these in order:
 
 If some files landed as `local://` stubs, that happened at match time and a
 refresh will not undo it: a refresh re-fetches metadata for already-matched
-items and never re-runs matching. The only reliable fix is to remove the
-files from the library and re-add them, after the underlying cause is fixed.
+items and never re-runs matching. Matching the show again does: **Fix
+Match** and pick the same series, or, for a whole library,
+`tools/rematch_unmatched.py` (below). Fix the underlying cause first.
 
 Underlying causes worth checking:
 
@@ -106,6 +107,34 @@ Underlying causes worth checking:
   says when the guard trips.
 - The season type genuinely leaves those episodes out. Specials and
   recap episodes often exist in aired order only.
+
+## Episodes stuck as "Episode 1", "Episode 2"
+
+Seasons that failed to match before 1.2.1 ([#16](https://github.com/o51r15/TheTVDB-Provider/issues/16)) keep their episodes as
+placeholders, often with an "Updating Metadata" task that never finishes.
+Updating the provider doesn't repair them, because a refresh never
+re-matches. To repair a library:
+
+1. Update to 1.3.0.
+2. Restart Plex Media Server. While that stuck task is running, Plex
+   doesn't answer a re-match at all.
+3. Run `tools/rematch_unmatched.py` to list the affected shows, then again
+   with `--apply`.
+
+The script finds every show on the provider's agent with unmatched seasons
+or episodes, including a show still holding a `plex://` id whose seasons
+did match, and matches it again to the series it already has. It reads your
+Plex token from `PLEX_TOKEN` and never prints it. It's in the Docker image:
+
+```
+read -rs PLEX_TOKEN && export PLEX_TOKEN
+docker exec -e PLEX_TOKEN tvdb-provider python tools/rematch_unmatched.py --plex http://<plex-ip>:32400
+```
+
+Elsewhere, run it with Python 3.9 or newer; it needs nothing outside the
+standard library. If it says a show is still updating, restart Plex and run
+it again. A show with nothing matched at all is left out; use **Fix Match**
+on that one.
 
 ## Wrong show matched
 
@@ -167,6 +196,17 @@ record carries the original-language text.
 Ratings follow the library's **Advanced → Certification country**. If
 TheTVDB has no rating for that country, the show's own country is used, then
 the US. A rating Plex shows as `18` for a UK library is sent as `gb/18`.
+
+## No theme music, logo or square art
+
+All three are from 1.3.0, and need a **Refresh Metadata** on the show.
+
+- **Theme:** only shows in Plex's theme library have one. Check
+  `https://tvthemes.plexapp.com/<tvdb id>.mp3` in a browser. A 404 means
+  there's no theme for that show. `TVDB_THEME_MUSIC=false` turns themes off.
+- **Logo:** from TheTVDB's ClearLogo artwork. A logo in a different language
+  from the library is left out, since it's mostly text.
+- **Square art:** from TheTVDB's series icon artwork. Many shows have none.
 
 ## Season thumbnails are missing
 

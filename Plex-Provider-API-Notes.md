@@ -91,7 +91,11 @@ in `guid`:
 
 The `?lang=` is the old agent's language, not the library's. Coming from
 another custom provider, there's no `guid` at all, only the title, year and
-filename. `plex://` GUIDs from Plex's own agents were never seen.
+filename. `plex://` GUIDs from Plex's own agents weren't seen on a show
+match, but a **season** match from a library that used Plex's own agent
+carries the show's `plex://` id as its parent ([#16](https://github.com/o51r15/TheTVDB-Provider/issues/16)), so a season match can't
+rely on a TheTVDB id being there. This provider falls back to the show's
+title, then its folder name.
 
 ## Language and country arrive with every request
 
@@ -156,9 +160,10 @@ If a provider answers a children request with `{"size": 0, "Metadata": []}`,
 Plex believes it: this season genuinely has no episodes. It then writes
 `local://` stubs for the files it could not place.
 
-Those stubs are **permanent**. A metadata refresh re-reads the provider but
-does **not** re-run matching, so once a file is a `local://` stub it stays
-one until the item is removed from the library and re-added.
+Those stubs survive refreshes. A metadata refresh re-reads the provider but
+does **not** re-run matching, so a `local://` stub stays one until the show
+is matched again (Fix Match, or `PUT /library/metadata/<id>/match?guid=…`)
+or the item is removed from the library and re-added.
 
 The practical rule: never turn an upstream failure into an empty success.
 Return `503` when the upstream is unreachable and `404` when the record
@@ -174,8 +179,29 @@ Worth repeating on its own, because it shapes every recovery procedure:
 - Changing the library's agent does not re-match anything by itself.
 
 So a configuration fix that changes *which* record a file maps to needs a
-match, not a refresh. And the only reliable way to clear `local://` stubs is
-to remove and re-add the files.
+match, not a refresh. Re-matching a show to the GUID it already has re-runs
+matching for its seasons and episodes, which clears their `local://` stubs.
+
+One catch, seen on Plex 1.43.5: a season whose match failed can leave an
+"Updating Metadata" activity stuck at -1%. While it's stuck, a re-match
+request for that show gets no answer at all. Restarting Plex Media Server
+clears it, and the re-match then works.
+
+## Artwork, themes and people
+
+Image `type` values Plex accepts: `coverPoster`, `background`, `snapshot`,
+`clearLogo` and `backgroundSquare`. Plex shows `clearLogo` as the show's
+**Logo** and `backgroundSquare` as **Square Art**. There's no banner type:
+banners sent as anything else were never stored, so this provider stopped
+sending them in 1.3.0.
+
+A show's `theme` is a URL to an MP3. Plex stores it and plays it; Plex's own
+theme library is `https://tvthemes.plexapp.com/<tvdb id>.mp3`. Only send a
+URL that exists.
+
+People go in four arrays: `Role` (with `role` for the character), `Director`,
+`Writer` and `Producer`. Plex keeps episode people from a season's `Children`
+on a show refresh, not only from a single-episode request.
 
 ## `/images` is requested but undocumented
 
