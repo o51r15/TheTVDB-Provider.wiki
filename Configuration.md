@@ -140,7 +140,7 @@ for shows and movies.
 | `TVDB_INCLUDE_CREW` | `true` | Send directors, writers and producers |
 | `TVDB_MAX_CAST` | `40` | Cap on cast entries. Crew isn't capped |
 | `TVDB_EPISODE_PEOPLE` | `false` | Episode guest stars, directors and writers in season lists. From 1.3.0 |
-| `TVDB_THEME_MUSIC` | `true` | Theme song from Plex's theme library. From 1.3.0 |
+| `TVDB_THEME_MUSIC` | `false` | Theme song from Plex's theme library. From 1.3.0; off by default from 1.3.1 |
 | `TVDB_CAST_IMAGE_TYPE` | `character` | Cast thumbnails: `character` or `person`. From 1.2.0 |
 | `TVDB_COLLECTIONS_FROM_NETWORKS` | `false` | A collection per network |
 | `TVDB_COLLECTIONS_FROM_GENRES` | `false` | A collection per genre |
@@ -171,6 +171,13 @@ Theme songs come from `https://tvthemes.plexapp.com/<tvdb id>.mp3`, the
 library Plex's built-in agent used. The provider checks the file exists
 before sending it, and remembers the answer for `TVDB_STATIC_CACHE_TTL`.
 `TVDB_THEME_BASE` changes the host.
+
+From 1.3.1 themes are off unless `TVDB_THEME_MUSIC=true`. As of December 2026
+`tvthemes.plexapp.com` answers with a Cloudflare "you have been blocked"
+page, from home connections, servers and VPNs alike, so every check came
+back as "no theme". Plex drops a theme the provider stops sending, so shows
+lost their themes on refresh either way. Turn it back on if the library opens
+up again; checking the URL above in a browser shows whether it has.
 
 ## fanart.tv artwork (optional)
 
@@ -257,7 +264,7 @@ evictions, upstream calls and coalesced requests.
 | `TVDB_TOKEN_TTL` | `2592000` | Forces a re-login before this elapses |
 | `TVDB_IDENTIFIER` | `tv.plex.agents.custom.tvdb` | The provider's identifier. Changing it means every show has to match again |
 | `TVDB_TITLE` | `TheTVDB` | The agent name in Plex, and the start of each order's name in the Episode ordering menu |
-| `TVDB_VERSION` | `1.3.0` | Reported in the manifest |
+| `TVDB_VERSION` | `1.3.1` | Reported in the manifest |
 | `TVDB_LOG_LEVEL` | `INFO` | `DEBUG` logs every request Plex sends, including the match hints and the order it asked for |
 
 `TVDB_IDENTIFIER` must start with `tv.plex.agents.custom.` or Plex rejects the

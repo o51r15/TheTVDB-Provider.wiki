@@ -115,7 +115,8 @@ placeholders, often with an "Updating Metadata" task that never finishes.
 Updating the provider doesn't repair them, because a refresh never
 re-matches. To repair a library:
 
-1. Update to 1.3.0.
+1. Update to 1.3.1. The 1.3.0 script could move a show to the wrong series
+   (see "A remake or OVA in place of the show" below).
 2. Restart Plex Media Server. While that stuck task is running, Plex
    doesn't answer a re-match at all.
 3. Run `tools/rematch_unmatched.py` to list the affected shows, then again
@@ -136,6 +137,14 @@ standard library. If it says a show is still updating, restart Plex and run
 it again. A show with nothing matched at all is left out; use **Fix Match**
 on that one.
 
+A show still on a `plex://` id is only re-matched when the series its
+seasons are on has the show's title and a year within one of the show's.
+The script asks the provider for that, at `http://127.0.0.1:8081/tvdb` by
+default, which is right inside the container. Run elsewhere, pass
+`--provider http://<provider-ip>:8081/tvdb` (or set `TVDB_PROVIDER_URL`). A
+show that fails the check, or whose series or Plex entry has no year to
+compare, is listed for **Fix Match** and left alone.
+
 ## Wrong show matched
 
 A provider cannot influence Plex's scanner, so the reliable fix is an id
@@ -151,6 +160,30 @@ remote-id search. Handy for Sonarr-managed folders that carry no TheTVDB id.
 Then **Fix match** on the show. Set `TVDB_LOG_LEVEL=DEBUG` first if you want
 to see the hint Plex is actually sending; the title Plex sends is often not
 the folder name you expect.
+
+### A remake or OVA in place of the show
+
+1.2.1 to 1.3.0 matched a season whose show still had a `plex://` id by
+searching the show's title, without its year, and took the first result when
+none had the exact name. A series with the same name could get the season:
+the 2026 *Magic Knight Rayearth*'s season 1 went to the 1994 series. Its
+episodes then show the other series' titles and summaries, and the 1.3.0
+repair script re-matched the whole show to that series.
+
+1.3.1 only matches a season to a series with the show's name, uses the year
+to choose between series with the same name, then prefers a series whose own
+name is the title over one that only has it as a translation, and leaves the
+season unmatched when that can't be settled. Two series that both carry the
+name, like Doctor Who from 1963 and from 2005, need the year: a season with
+none to go on stays unmatched. The year is Plex's `parentYear`, or one in
+brackets in the show's title or folder, `Firefly (2002)`; a title that is
+itself a number, like `1923`, isn't read as a year.
+
+It doesn't undo a wrong match already made: use **Fix Match** on the show and
+pick the right series. Every season matched by title is in the provider's
+log as `season match: show <id> found by searching '<title>' (<year>)`, so
+`docker logs tvdb-provider 2>&1 | grep "season match"` lists the ones to
+check.
 
 ### Coming from another agent
 
@@ -201,9 +234,11 @@ the US. A rating Plex shows as `18` for a UK library is sent as `gb/18`.
 
 All three are from 1.3.0, and need a **Refresh Metadata** on the show.
 
-- **Theme:** only shows in Plex's theme library have one. Check
-  `https://tvthemes.plexapp.com/<tvdb id>.mp3` in a browser. A 404 means
-  there's no theme for that show. `TVDB_THEME_MUSIC=false` turns themes off.
+- **Theme:** off by default from 1.3.1, because Plex's theme library
+  currently blocks outside requests. Check
+  `https://tvthemes.plexapp.com/<tvdb id>.mp3` in a browser: a Cloudflare
+  block page means it's still closed, a 404 means there's no theme for that
+  show. If it plays, `TVDB_THEME_MUSIC=true` turns themes back on.
 - **Logo:** from TheTVDB's ClearLogo artwork. A logo in a different language
   from the library is left out, since it's mostly text.
 - **Square art:** from TheTVDB's series icon artwork. Many shows have none.
@@ -212,6 +247,11 @@ All three are from 1.3.0, and need a **Refresh Metadata** on the show.
   it: Plex never offers an additional provider's art in its Edit lists.
 
 ## Season thumbnails are missing
+
+Before 1.3.1 every season showed its show's poster, whatever TheTVDB had:
+seasons were sent a `thumb` without an `Image` list, and Plex only applies
+the list. TheTVDB's season posters were still offered under the season's
+**Edit → Poster**. Update and run **Refresh Metadata**.
 
 Season posters are artwork type 7, keyed by `seasonId`, and they have to be
 matched against the `seasons` rows for the **season type being served**. A

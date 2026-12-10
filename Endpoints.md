@@ -38,7 +38,7 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "identifier": "tv.plex.agents.custom.tvdb",
     "path": "/tvdb",
     "title": "TheTVDB",
-    "version": "1.3.0"
+    "version": "1.3.1"
   },
   "selftest": "/tvdb/selftest?q=<show>",
   "status": "ok"
@@ -215,7 +215,7 @@ under **Settings → Metadata Agents → Add Provider**.
     ],
     "identifier": "tv.plex.agents.custom.tvdb",
     "title": "TheTVDB",
-    "version": "1.3.0"
+    "version": "1.3.1"
   }
 }
 ```
@@ -308,7 +308,9 @@ season gets that season's own posters for the order in its key (from 1.3.0;
 before that it got the whole show's art). With `FANART_API_KEY` set,
 fanart.tv's art follows TheTVDB's, and an aired-order season gets fanart.tv's
 season posters too. See
-[Configuration](Configuration#fanarttv-artwork-optional).
+[Configuration](Configuration#fanarttv-artwork-optional). From 1.3.1 a
+season's details carry the same posters, and an episode's still is a `snapshot`
+here as in its details (it was a `coverPoster`).
 
 ## Paging
 

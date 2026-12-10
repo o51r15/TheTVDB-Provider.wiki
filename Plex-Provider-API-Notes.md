@@ -97,6 +97,18 @@ carries the show's `plex://` id as its parent ([#16](https://github.com/o51r15/T
 rely on a TheTVDB id being there. This provider falls back to the show's
 title, then its folder name.
 
+A season match carries the show's year too. Captured on Plex 1.43, for a show
+another agent had matched:
+
+```
+{'type': 3, 'parentTitle': 'Chicago Med', 'parentYear': 2015,
+ 'parentGuid': 'imdb://tt4655480', 'index': 12, 'includeChildren': 1,
+ 'episodeOrder': 'tvdbAiring', 'filename': '...'}
+```
+
+From 1.3.1 an IMDb or TMDB `parentGuid` is looked up by id before any title
+search, and `parentYear` decides between series with the same name.
+
 ## Language and country arrive with every request
 
 Plex sends the library's language and certification country on every call:
@@ -195,6 +207,20 @@ Image `type` values Plex accepts: `coverPoster`, `background`, `snapshot`,
 banners sent as anything else were never stored, so this provider stopped
 sending them in 1.3.0.
 
+Plex applies art from the `Image` list, not from a bare `thumb`. Until 1.3.1
+seasons were sent only a `thumb`, and every season in Plex showed its show's
+poster; with the same posters in an `Image` list they were applied on the next
+refresh. Send the list on every route that returns the item: the item itself,
+its parent's `Children` and the season match. Plex applies the first image
+of each type, so only send a type you want applied; this provider sends
+fanart.tv's 500x281 season thumbnails on `/images` only, where they're offered
+under **Edit → Background** but don't replace the show's backdrop.
+
+For episodes the type is `snapshot`, which is what Plex's provider docs name.
+A still sent as `coverPoster` on `/images` was left out of the episode's
+**Edit → Poster** list; as `snapshot` it's listed and selected. Episode
+thumbnails were set from the episode's own `snapshot` either way.
+
 The Edit dialog's Poster, Background, Logo and Square Art lists come from the
 **primary** provider only. Opening one makes Plex call the primary's `/images`;
 an additional provider in the same agent is never asked. All an additional
@@ -205,7 +231,8 @@ Fanart.tv-Provider was retired.
 
 A show's `theme` is a URL to an MP3. Plex stores it and plays it; Plex's own
 theme library is `https://tvthemes.plexapp.com/<tvdb id>.mp3`. Only send a
-URL that exists.
+URL that exists. As of December 2026 that host blocks outside requests
+(Cloudflare 403), so this provider's themes are off by default.
 
 People go in four arrays: `Role` (with `role` for the character), `Director`,
 `Writer` and `Producer`. Plex keeps episode people from a season's `Children`
