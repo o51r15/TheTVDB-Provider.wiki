@@ -115,7 +115,7 @@ placeholders, often with an "Updating Metadata" task that never finishes.
 Updating the provider doesn't repair them, because a refresh never
 re-matches. To repair a library:
 
-1. Update to 1.3.1. The 1.3.0 script could move a show to the wrong series
+1. Update to 1.3.1 or later. The 1.3.0 script could move a show to the wrong series
    (see "A remake or OVA in place of the show" below).
 2. Restart Plex Media Server. While that stuck task is running, Plex
    doesn't answer a re-match at all.
