@@ -270,9 +270,30 @@ show, the same season, the same artwork. Two consequences:
 - **One process, many threads.** An in-process cache plus single-flight is
   per-process, so a second worker is a second cache with its own misses.
   This provider runs gunicorn with `--workers 1 --threads 8` deliberately.
+  The optional cache file from 1.3.2 sits behind the memory cache and
+  doesn't change this.
 
 The symptom of getting this wrong is a `/health` hit rate that looks fine but
 an `upstreamCalls` count that tracks Plex's request count.
+
+## Outside ids go in `Guid`, and only a show refresh stores them
+
+A provider's item has two kinds of id. `guid` (lower case) is the provider's
+own name for it, `tv.plex.agents.custom.tvdb://show/show-78874`. `Guid`
+(capital G) is a list of the same show's ids elsewhere, as
+`{"id": "imdb://tt0303461"}` entries. Plex's own TV agent fills that list,
+and Plex's example provider does too.
+
+Tools that look shows up by those ids read the list, not the `guid`. Seerr
+treats any `tv.plex.agents.custom.…://` guid like Plex's own `plex://` one:
+it skips the guid and reads `Guid`, and with no list it logs "No Guid
+metadata for this title. Skipping." Up to 1.3.1 this provider sent no list,
+so Seerr skipped every show.
+
+Plex stores the list from the show's metadata answer. Checked on 1.43.5:
+refreshing a show's episodes left the show without it; a Refresh Metadata
+on the show itself stored all three ids. A library refresh does the same for
+every show in it.
 
 ## Agents are library-level, orders are per show
 

@@ -21,13 +21,7 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "episodeTtl": 86400,
     "evictions": 0,
     "file": {
-      "bytes": 3985488,
-      "diskHits": 170,
-      "enabled": true,
-      "entries": 174,
-      "maxBytes": 524288000,
-      "path": "/data/cache.db",
-      "writes": 0
+      "enabled": false
     },
     "hitRate": 0.355,
     "hits": 11,
@@ -47,7 +41,7 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "identifier": "tv.plex.agents.custom.tvdb",
     "path": "/tvdb",
     "title": "TheTVDB",
-    "version": "1.3.1"
+    "version": "1.3.2"
   },
   "selftest": "/tvdb/selftest?q=<show>",
   "status": "ok"
@@ -57,16 +51,33 @@ in it, only whether each one is set, so it's safe to paste into an issue.
 `upstreamCalls` is the number to watch. Once the cache is warm it should sit
 well below the number of requests Plex makes. Right after a restart the cache
 is empty, so the first scan shows a low hit rate and lots of calls. Judge it
-after it's been running a while.
+after it's been running a while. With the cache file on, a restart doesn't
+empty it, and `upstreamCalls` stays low from the start.
 
 `coalesced` counts requests that waited for an identical request already in
 flight instead of making their own call.
 
-`cache.file` is the optional cache file (`TVDB_CACHE_FILE`). Without the
-setting it's just `{"enabled": false}`. With it, `entries` and `bytes` are
-what's in the file, `diskHits` the answers it gave since the provider
-started (mostly right after a restart), and `writes` what was added. If the
-file couldn't be used, `enabled` is false and `error` says why.
+`cache.file` is the optional cache file (`TVDB_CACHE_FILE`, from 1.3.2).
+Without the setting it's `{"enabled": false}`, as above. With it, it looks
+like this, here just after a restart, with 15 shows already in the file:
+
+```json
+"file": {
+  "bytes": 3985488,
+  "diskHits": 170,
+  "enabled": true,
+  "entries": 174,
+  "maxBytes": 524288000,
+  "path": "/data/cache.db",
+  "writes": 0
+}
+```
+
+`entries` and `bytes` are what's in the file and `maxBytes` its cap.
+`diskHits` counts answers the file gave since the provider started, and
+`writes` what was added since then. The memory counters above (`entries`,
+`hits`, `upstreamCalls`) are for the memory cache only. If the file couldn't
+be used, `enabled` is false and `error` says why.
 
 ### `GET /orders`
 
@@ -230,7 +241,7 @@ under **Settings → Metadata Agents → Add Provider**.
     ],
     "identifier": "tv.plex.agents.custom.tvdb",
     "title": "TheTVDB",
-    "version": "1.3.1"
+    "version": "1.3.2"
   }
 }
 ```
@@ -294,6 +305,23 @@ with no number, `season--3`, `ep-`, and so on.
 
 GUIDs are `<identifier>://<type>/<ratingKey>`, for example
 `tv.plex.agents.custom.tvdb://show/show-78874`.
+
+That single `guid` is the provider's own name for the item. From 1.3.2 a show
+also has a `Guid` list (capital G) of its ids on other sites, which is what
+Seerr and similar tools read:
+
+```json
+"guid": "tv.plex.agents.custom.tvdb://show/show-78874",
+"Guid": [
+  {"id": "imdb://tt0303461"},
+  {"id": "tmdb://1437"},
+  {"id": "tvdb://78874"}
+]
+```
+
+It's on a show's details and on its match results, not on seasons or
+episodes. Each entry can be turned off, see
+[Configuration](Configuration#metadata-shaping).
 
 ### `GET /tvdb/library/metadata/<ratingKey>/children`
 

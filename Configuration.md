@@ -248,7 +248,7 @@ logged or echoed; `/health` shows `fanart.enabled` and the cache counters.
 | `TVDB_EPISODE_CACHE_TTL` | `86400` | Episode lists |
 | `TVDB_STATIC_CACHE_TTL` | `604800` | Reference data: season types, artwork types |
 | `TVDB_NEGATIVE_CACHE_TTL` | `300` | How long a known-absent record is remembered |
-| `TVDB_CACHE_MAX_ENTRIES` | `2000` | Hard ceiling, oldest evicted first |
+| `TVDB_CACHE_MAX_ENTRIES` | `2000` | Most entries kept in memory, oldest evicted first |
 | `TVDB_CACHE_FILE` | | Optional. Also keep the cache in this SQLite file. From 1.3.2 |
 | `TVDB_CACHE_FILE_MAX_MB` | `500` | Size cap for that file, oldest dropped first. From 1.3.2 |
 

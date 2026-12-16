@@ -31,6 +31,12 @@ From 1.3.0, a fanart.tv API key adds fanart.tv's posters, backgrounds, logos
 and square art to TheTVDB's, so Plex can offer them under the show's Edit.
 It's optional. See [Configuration](Configuration#fanarttv-artwork-optional).
 
+From 1.3.2, each show carries its IMDb, TMDB and TheTVDB ids, so Seerr,
+Kometa, Tautulli and similar tools can tell which show it is, and the cache
+can be kept in a file so a restart doesn't start it empty. See
+[Configuration](Configuration#metadata-shaping) and
+[Keeping it across restarts](Configuration#keeping-it-across-restarts).
+
 It runs in Docker (x86-64 and ARM64), or since 1.2.0 as a single Windows exe
 attached to each release; see the
 [Windows README](https://github.com/o51r15/TheTVDB-Provider/blob/main/windows/README.md).
