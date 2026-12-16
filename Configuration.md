@@ -144,9 +144,9 @@ for shows and movies.
 | `TVDB_CAST_IMAGE_TYPE` | `character` | Cast thumbnails: `character` or `person`. From 1.2.0 |
 | `TVDB_COLLECTIONS_FROM_NETWORKS` | `false` | A collection per network |
 | `TVDB_COLLECTIONS_FROM_GENRES` | `false` | A collection per genre |
-| `TVDB_GUID_IMDB` | `true` | Send the show's IMDb id. From 1.4.0 |
-| `TVDB_GUID_TMDB` | `true` | Send the show's TMDB id. From 1.4.0 |
-| `TVDB_GUID_TVDB` | `true` | Send the show's TheTVDB id. From 1.4.0 |
+| `TVDB_GUID_IMDB` | `true` | Send the show's IMDb id. From 1.3.2 |
+| `TVDB_GUID_TMDB` | `true` | Send the show's TMDB id. From 1.3.2 |
+| `TVDB_GUID_TVDB` | `true` | Send the show's TheTVDB id. From 1.3.2 |
 
 Each show carries a list of outside ids (Plex calls it `Guid`), which Seerr,
 Overseerr forks, Kometa, Tautulli and Trakt tools read to tell which show it
@@ -155,7 +155,7 @@ TheTVDB's TV show link to TMDB is used, never its movie, person or collection
 links, and a link that isn't a proper id is left out. A show gets them on its
 next Refresh Metadata. Turn one off if TheTVDB's links to that site are
 giving you wrong matches somewhere; with `TVDB_GUID_TMDB=false`, Seerr looks
-the TMDB id up from the TheTVDB id itself, as it did before 1.4.0.
+the TMDB id up from the TheTVDB id itself, as it did before 1.3.2.
 
 TheTVDB keeps two images for a cast member: the character's (`image`) and the
 actor's own photo (`personImgURL`). The default sends the character image. For
@@ -249,8 +249,8 @@ logged or echoed; `/health` shows `fanart.enabled` and the cache counters.
 | `TVDB_STATIC_CACHE_TTL` | `604800` | Reference data: season types, artwork types |
 | `TVDB_NEGATIVE_CACHE_TTL` | `300` | How long a known-absent record is remembered |
 | `TVDB_CACHE_MAX_ENTRIES` | `2000` | Hard ceiling, oldest evicted first |
-| `TVDB_CACHE_FILE` | | Optional. Also keep the cache in this SQLite file. From 1.4.0 |
-| `TVDB_CACHE_FILE_MAX_MB` | `500` | Size cap for that file, oldest dropped first. From 1.4.0 |
+| `TVDB_CACHE_FILE` | | Optional. Also keep the cache in this SQLite file. From 1.3.2 |
+| `TVDB_CACHE_FILE_MAX_MB` | `500` | Size cap for that file, oldest dropped first. From 1.3.2 |
 
 Tiered because the costs differ by orders of magnitude. An episode list for a
 long-running series is dozens of paged calls and changes rarely; reference

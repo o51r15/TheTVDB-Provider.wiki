@@ -277,7 +277,7 @@ If `upstreamCalls` tracks Plex's request count instead:
 - **More than one worker.** An in-process cache is per-process, so a second
   worker is a second cache. Run `--workers 1 --threads 8`.
 - **Container restarting.** The cache is in memory and starts empty. Check
-  the restart count, and from 1.4.0 consider `TVDB_CACHE_FILE` so it's kept
+  the restart count, and from 1.3.2 consider `TVDB_CACHE_FILE` so it's kept
   across restarts.
 - **TTLs set very low.** The defaults are deliberate: episode lists 24h,
   reference data a week.
@@ -307,7 +307,7 @@ file, only with an empty cache after each restart.
 ## Seerr shows a title as unavailable
 
 Seerr's log says `No Guid metadata for this title. Skipping.` Seerr reads a
-show's ids from the list Plex keeps with it, and before 1.4.0 the provider
+show's ids from the list Plex keeps with it, and before 1.3.2 the provider
 didn't send that list. Update, then run **Refresh Metadata** on the show (or
 the library) so Plex stores the ids, and scan again in Seerr. Refreshing only
 the episodes isn't enough; the ids belong to the show. Plex's XML for the
