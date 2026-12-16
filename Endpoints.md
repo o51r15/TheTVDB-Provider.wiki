@@ -20,6 +20,15 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "entries": 10,
     "episodeTtl": 86400,
     "evictions": 0,
+    "file": {
+      "bytes": 3985488,
+      "diskHits": 170,
+      "enabled": true,
+      "entries": 174,
+      "maxBytes": 524288000,
+      "path": "/data/cache.db",
+      "writes": 0
+    },
     "hitRate": 0.355,
     "hits": 11,
     "maxEntries": 2000,
@@ -52,6 +61,12 @@ after it's been running a while.
 
 `coalesced` counts requests that waited for an identical request already in
 flight instead of making their own call.
+
+`cache.file` is the optional cache file (`TVDB_CACHE_FILE`). Without the
+setting it's just `{"enabled": false}`. With it, `entries` and `bytes` are
+what's in the file, `diskHits` the answers it gave since the provider
+started (mostly right after a restart), and `writes` what was added. If the
+file couldn't be used, `enabled` is false and `error` says why.
 
 ### `GET /orders`
 

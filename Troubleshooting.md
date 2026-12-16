@@ -276,13 +276,47 @@ If `upstreamCalls` tracks Plex's request count instead:
 
 - **More than one worker.** An in-process cache is per-process, so a second
   worker is a second cache. Run `--workers 1 --threads 8`.
-- **Container restarting.** The cache is in-memory and starts empty. Check
-  the restart count.
+- **Container restarting.** The cache is in memory and starts empty. Check
+  the restart count, and from 1.4.0 consider `TVDB_CACHE_FILE` so it's kept
+  across restarts.
 - **TTLs set very low.** The defaults are deliberate: episode lists 24h,
   reference data a week.
 
 `coalesced` counts requests that waited on an in-flight call instead of
 making their own; during a scan it should be non-zero.
+
+## The cache file isn't being used
+
+The log says `TVDB_CACHE_FILE is set but not in use` and `/health` shows
+`cache.file.enabled: false` with the reason under `error`. The usual one is
+
+```
+the folder /data is not writable by uid 1000
+```
+
+The container runs as uid 1000. A folder Docker made on the host for a bind
+mount belongs to root, so give it to that user and restart:
+
+```bash
+sudo chown 1000:1000 data && docker compose restart
+```
+
+A named volume doesn't need this. The provider works the same without the
+file, only with an empty cache after each restart.
+
+## Seerr shows a title as unavailable
+
+Seerr's log says `No Guid metadata for this title. Skipping.` Seerr reads a
+show's ids from the list Plex keeps with it, and before 1.4.0 the provider
+didn't send that list. Update, then run **Refresh Metadata** on the show (or
+the library) so Plex stores the ids, and scan again in Seerr. Refreshing only
+the episodes isn't enough; the ids belong to the show. Plex's XML for the
+show (`/library/metadata/<ratingKey>` on your Plex server) should then have
+`Guid` lines with `imdb://`, `tmdb://` and `tvdb://`.
+
+If Seerr then matches a show to the wrong title, TheTVDB's link to TMDB for
+that show is probably wrong. Fix it on TheTVDB, or set `TVDB_GUID_TMDB=false`
+so Seerr looks the TMDB id up from the TheTVDB id itself.
 
 ## Everything 503s
 

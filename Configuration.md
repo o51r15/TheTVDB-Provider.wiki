@@ -144,6 +144,18 @@ for shows and movies.
 | `TVDB_CAST_IMAGE_TYPE` | `character` | Cast thumbnails: `character` or `person`. From 1.2.0 |
 | `TVDB_COLLECTIONS_FROM_NETWORKS` | `false` | A collection per network |
 | `TVDB_COLLECTIONS_FROM_GENRES` | `false` | A collection per genre |
+| `TVDB_GUID_IMDB` | `true` | Send the show's IMDb id. From 1.4.0 |
+| `TVDB_GUID_TMDB` | `true` | Send the show's TMDB id. From 1.4.0 |
+| `TVDB_GUID_TVDB` | `true` | Send the show's TheTVDB id. From 1.4.0 |
+
+Each show carries a list of outside ids (Plex calls it `Guid`), which Seerr,
+Overseerr forks, Kometa, Tautulli and Trakt tools read to tell which show it
+is. The IMDb and TMDB ids come from TheTVDB's own links for the series. Only
+TheTVDB's TV show link to TMDB is used, never its movie, person or collection
+links, and a link that isn't a proper id is left out. A show gets them on its
+next Refresh Metadata. Turn one off if TheTVDB's links to that site are
+giving you wrong matches somewhere; with `TVDB_GUID_TMDB=false`, Seerr looks
+the TMDB id up from the TheTVDB id itself, as it did before 1.4.0.
 
 TheTVDB keeps two images for a cast member: the character's (`image`) and the
 actor's own photo (`personImgURL`). The default sends the character image. For
@@ -237,6 +249,8 @@ logged or echoed; `/health` shows `fanart.enabled` and the cache counters.
 | `TVDB_STATIC_CACHE_TTL` | `604800` | Reference data: season types, artwork types |
 | `TVDB_NEGATIVE_CACHE_TTL` | `300` | How long a known-absent record is remembered |
 | `TVDB_CACHE_MAX_ENTRIES` | `2000` | Hard ceiling, oldest evicted first |
+| `TVDB_CACHE_FILE` | | Optional. Also keep the cache in this SQLite file. From 1.4.0 |
+| `TVDB_CACHE_FILE_MAX_MB` | `500` | Size cap for that file, oldest dropped first. From 1.4.0 |
 
 Tiered because the costs differ by orders of magnitude. An episode list for a
 long-running series is dozens of paged calls and changes rarely; reference
@@ -253,6 +267,42 @@ blip should not make a series look absent for the next five minutes.
 
 `/health` reports live counters: hits, misses, negative hits, hit rate,
 evictions, upstream calls and coalesced requests.
+
+### Keeping it across restarts
+
+The cache is in memory, so a restart or an update starts it empty. With
+`TVDB_CACHE_FILE` set, it's kept in a SQLite file too. The memory cache stays
+in front; the file only answers what memory doesn't have, and every entry
+keeps the time it was first stored, so a restart doesn't give anything a
+longer life. TheTVDB's and fanart.tv's entries share the file.
+
+In Docker, mount a folder and point the setting into it:
+
+```yaml
+    volumes:
+      - ./data:/data
+```
+
+```
+TVDB_CACHE_FILE=/data/cache.db
+```
+
+The container runs as uid 1000, so a host folder needs `chown 1000:1000`. A
+named volume works as it is. On Windows, a plain name such as
+`tvdb-cache.db` goes next to the exe.
+
+Entries are zlib-compressed. Most of the file is TheTVDB's episode lists, and
+a long anime with several orders is around a megabyte of it; 15 test shows,
+three of them long anime, came to about 4 MB. When the file passes
+`TVDB_CACHE_FILE_MAX_MB` the oldest entries go until it's at 90% of the cap,
+and the space is handed back.
+
+Nothing about the file can take the provider down. If it can't be opened or
+written (a folder it can't write to, a full disk), the provider logs one line
+saying why, shows the reason in `/health` under `cache.file.error`, and
+carries on in memory. A file that isn't a database any more is moved aside
+to `cache.db.bad` and started fresh. A file written by another version of
+the format is started over, since it's only a cache.
 
 ## Service
 
