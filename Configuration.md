@@ -98,8 +98,9 @@ fallback. (Before 1.1.1, season episode lists got this wrong and showed
 English.)
 
 Age ratings use the country. TheTVDB lists one rating per country, and the
-provider sends the one for the library's certification country, then the
-show's own country, then the US. Non-US ratings go to Plex with a country
+provider sends the one for the library's certification country. From 1.4.0
+that's the only one: a show with no rating for that country gets none,
+where earlier releases fell back to the show's own country, then the US. Non-US ratings go to Plex with a country
 prefix (`gb/18`), and Plex shows just the `18`.
 
 The artwork filter is not absolute: posters are ranked by language, then by
@@ -119,6 +120,8 @@ poster.
 | `TVDB_MAX_PAGE_SIZE` | `500` | Ceiling on a children page |
 | `TVDB_MAX_EPISODE_PAGES` | `40` | Guard against a pathological series paging forever |
 
+How the search and the scores work is on [Matching](Matching). Automatic matches only take results scoring 82 or more; Fix Match shows everything.
+
 A provider cannot influence Plex's scanner at all, so an id hint in the
 folder name is the only reliable way to pin a show that keeps matching
 wrong. `{imdb-…}` and `{tmdb-…}` resolve through `/search/remoteid`, which
@@ -129,8 +132,45 @@ When a library is switched from Plex's built-in TheTVDB agent, each match
 request carries that agent's id (`com.plexapp.agents.thetvdb://78874?lang=en`)
 and the show is matched on it without a title search. `tvdb://`, HAMA's
 `tvdb-` ids and IMDb and TMDB ids are read too. IMDb and TMDB ids are looked
-up on TheTVDB and only a TV series counts, because TMDB uses the same numbers
-for shows and movies.
+up on TheTVDB and only a TV series counts for a show, and only a movie for a
+film, because TMDB uses the same numbers for shows and movies.
+
+An id left on an item by an earlier match must fit it (the year within one,
+or the name when there's no year) before it's used. Plex keeps an item's ids
+even after it's unmatched. Ids in folder and file names are always used.
+
+## Fix Match fallback
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TVDB_FALLBACK` | `tmdb,plex` | Fix Match sources for titles TheTVDB lacks, in order: `tmdb,plex`, `plex,tmdb`, `tmdb`, `plex` or `off`. From 1.4.0 |
+| `TMDB_API_KEY` | | TMDB's free v3 API key or v4 read access token. Without it TMDB is skipped. From 1.4.0 |
+| `PLEX_TOKEN` | | Your Plex account token, for Plex's own metadata. Without it Plex is skipped. From 1.4.0 |
+| `TVDB_PLEX_FALLBACK` | `true` | `false` stops Plex's results being offered with the token still set. From 1.4.0 |
+| `TMDB_API_BASE` | `https://api.themoviedb.org/3` | |
+| `PLEX_METADATA_BASE` | `https://metadata.provider.plex.tv` | |
+
+These only ever add results to Fix Match, and only when TheTVDB has no sure
+result. Automatic matches never use them. The first source's results list
+first, and a title both have is listed once, from the first. Neither key is
+logged; `/health` lists the sources in use under `fallback`. Why this exists,
+and what we may have wrong about Plex, is on
+[Fix Match fallback](Fix-Match-Fallback).
+
+The Plex token is your account's credential. Anyone who can reach the
+provider's port can fetch Plex's metadata on your account through it, so keep
+the port on your LAN. The same token is what `tools/rematch_unmatched.py`
+reads.
+
+## Movies
+
+| Variable | Default | What it does |
+|---|---|---|
+| `TVDB_MOVIES` | `true` | Serve movies as a second provider at `/tvdb/movies`. `false` serves shows only. From 1.4.0 |
+| `TVDB_MOVIES_IDENTIFIER` | `tv.plex.agents.custom.tvdb.movies` | The movie provider's identifier |
+| `TVDB_MOVIES_TITLE` | `TheTVDB Movies` | Its name in Plex |
+
+See [Movies](Movies) for setting it up and why it's a separate provider.
 
 ## Metadata shaping
 
@@ -139,20 +179,21 @@ for shows and movies.
 | `TVDB_INCLUDE_CAST` | `true` | Send the cast (actors and guest stars) |
 | `TVDB_INCLUDE_CREW` | `true` | Send directors, writers and producers |
 | `TVDB_MAX_CAST` | `40` | Cap on cast entries. Crew isn't capped |
-| `TVDB_EPISODE_PEOPLE` | `false` | Episode guest stars, directors and writers in season lists. From 1.3.0 |
+| `TVDB_EPISODE_PEOPLE` | `true` | Episode guest stars, directors, writers and IMDb ids. From 1.3.0; on by default from 1.4.0 |
 | `TVDB_THEME_MUSIC` | `false` | Theme song from Plex's theme library. From 1.3.0; off by default from 1.3.1 |
 | `TVDB_CAST_IMAGE_TYPE` | `character` | Cast thumbnails: `character` or `person`. From 1.2.0 |
 | `TVDB_COLLECTIONS_FROM_NETWORKS` | `false` | A collection per network |
 | `TVDB_COLLECTIONS_FROM_GENRES` | `false` | A collection per genre |
-| `TVDB_GUID_IMDB` | `true` | Send the show's IMDb id. From 1.3.2 |
-| `TVDB_GUID_TMDB` | `true` | Send the show's TMDB id. From 1.3.2 |
-| `TVDB_GUID_TVDB` | `true` | Send the show's TheTVDB id. From 1.3.2 |
+| `TVDB_GUID_IMDB` | `true` | Send the IMDb id. From 1.3.2 |
+| `TVDB_GUID_TMDB` | `true` | Send the TMDB id. From 1.3.2 |
+| `TVDB_GUID_TVDB` | `true` | Send the TheTVDB id. From 1.3.2 |
 
-Each show carries a list of outside ids (Plex calls it `Guid`), which Seerr,
+Each show and movie carries a list of outside ids (Plex calls it `Guid`), which Seerr,
 Overseerr forks, Kometa, Tautulli and Trakt tools read to tell which show it
-is. The IMDb and TMDB ids come from TheTVDB's own links for the series. Only
-TheTVDB's TV show link to TMDB is used, never its movie, person or collection
-links, and a link that isn't a proper id is left out. A show gets them on its
+is, and from 1.4.0 each episode carries its TheTVDB id and, with episode
+people on, its IMDb id. The IMDb and TMDB ids come from TheTVDB's own links.
+For a show only TheTVDB's TV link to TMDB is used, and for a movie only its
+movie link, never its person or collection links, and a link that isn't a proper id is left out. A show gets them on its
 next Refresh Metadata. Turn one off if TheTVDB's links to that site are
 giving you wrong matches somewhere; with `TVDB_GUID_TMDB=false`, Seerr looks
 the TMDB id up from the TheTVDB id itself, as it did before 1.3.2.
@@ -172,12 +213,13 @@ could appear as an actor. An actor credited for two characters is listed
 once, as `A / B`.
 
 TheTVDB's episode lists carry no people, only each episode's own record
-does. A single episode's refresh always has them. For every episode of a
-season at once, `TVDB_EPISODE_PEOPLE=true` fetches each episode's record
-when Plex loads the season: one call per episode the first time (measured:
+does, and Plex only ever loads episodes through their season's list. So
+`TVDB_EPISODE_PEOPLE` fetches each episode's record when Plex loads the
+season, eight at a time: one call per episode the first time (measured:
 2.0 s for a 13-episode season, 3.2 s for 28), then served from the episode
 cache. A failed lookup leaves that episode without people rather than
-failing the season.
+failing the season. It's on by default from 1.4.0; set it to `false` to save
+the calls.
 
 Theme songs come from `https://tvthemes.plexapp.com/<tvdb id>.mp3`, the
 library Plex's built-in agent used. The provider checks the file exists
@@ -314,7 +356,7 @@ the format is started over, since it's only a cache.
 | `TVDB_TOKEN_TTL` | `2592000` | Forces a re-login before this elapses |
 | `TVDB_IDENTIFIER` | `tv.plex.agents.custom.tvdb` | The provider's identifier. Changing it means every show has to match again |
 | `TVDB_TITLE` | `TheTVDB` | The agent name in Plex, and the start of each order's name in the Episode ordering menu |
-| `TVDB_VERSION` | `1.3.2` | Reported in the manifest |
+| `TVDB_VERSION` | `1.4.0` | Reported in the manifest |
 | `TVDB_LOG_LEVEL` | `INFO` | `DEBUG` logs every request Plex sends, including the match hints and the order it asked for |
 
 `TVDB_IDENTIFIER` must start with `tv.plex.agents.custom.` or Plex rejects the

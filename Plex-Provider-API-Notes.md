@@ -158,10 +158,10 @@ GET /library/metadata/show-78874?episodeOrder=tvdbDvd&includeChildren=1&updating
 
 Two things that matter:
 
-- **Plex only sends the order on the show request.** It then fetches each
+- Plex only sends the order on the show request. It then fetches each
   season by key, with no order attached. So the order has to be in the season
   and episode keys, or the second request has no way to know it.
-- **An order the show doesn't have should return no seasons**, per Plex's
+- An order the show doesn't have should return no seasons, per Plex's
   docs. Which means you shouldn't list an order that has no episodes behind
   it, or the user can pick it and get an empty show. TheTVDB does have empty
   orders, so check before listing.
@@ -186,8 +186,8 @@ Plex commit to a wrong answer forever.
 
 Worth repeating on its own, because it shapes every recovery procedure:
 
-- **Refresh metadata** re-fetches documents for items already matched.
-- **Match / Fix match** re-runs the match step.
+- Refresh metadata re-fetches documents for items already matched.
+- Match / Fix match re-runs the match step.
 - Changing the library's agent does not re-match anything by itself.
 
 So a configuration fix that changes *which* record a file maps to needs a
@@ -265,9 +265,9 @@ part of a URL path, so:
 Plex fans out aggressively during a scan: many parallel requests for the same
 show, the same season, the same artwork. Two consequences:
 
-- **Coalesce in-flight work.** Without single-flight, ten parallel requests
+- Coalesce in-flight work. Without single-flight, ten parallel requests
   for one series are ten upstream calls.
-- **One process, many threads.** An in-process cache plus single-flight is
+- One process, many threads. An in-process cache plus single-flight is
   per-process, so a second worker is a second cache with its own misses.
   This provider runs gunicorn with `--workers 1 --threads 8` deliberately.
   The optional cache file from 1.3.2 sits behind the memory cache and
@@ -302,3 +302,67 @@ episode order is set per show, and a provider fills that menu through
 `SeasonType`. 1.0.0 had this backwards: it treated the order as something only
 the agent could decide, and worked around it with one agent per order and a
 per-series override list.
+
+## The primary provider does the match
+
+Seen on Plex 1.43.6, December 2026. Within an agent, only the primary
+provider is asked for matches. With Plex Movie as a secondary under this
+provider, Fix Match listed only this provider's results and never searched
+Plex Movie; the secondary only filled in fields after the primary had
+matched. In a library on this provider, picking another agent's result in
+Fix Match stored that result's guid, and Plex then asked this provider about
+it anyway, so none of the other agent's metadata arrived.
+
+That matches what Plex has said: the developer who posted Plex's
+announcement describes the primary as the provider "used for matching", and
+in a later thread, "The primary provider you use is the one that provides
+the match." Applying a match (`PUT /library/metadata/<id>/match`) sends only
+`guid`, `name` and `year`. This is why the
+[Fix Match fallback](Fix-Match-Fallback) exists. We'd be glad to be shown a
+supported way around it.
+
+## Fix Match is marked `manual=1`
+
+A match Plex makes by itself and one you start from Fix Match arrive at the
+same endpoint. The Fix Match one carries `manual=1`, which is how a provider
+can treat them differently. This one gives automatic matches only sure
+results, since Plex applies a custom provider's top result at any score (we
+saw it take a 50).
+
+## Plex sends no token
+
+Requests from Plex to a provider carry no Plex token, so a provider can't
+call back into Plex as the user. Anything that needs Plex's API needs its
+own token, set by the user.
+
+## Episodes only arrive through their season
+
+Plex loads episodes through `/children` of their season, or a show's
+`/grandchildren`. In testing it never fetched an episode on its own during a
+season load, so anything an episode should show (guest stars, directors,
+writers, its own ids) has to be in the season's list. That's why this
+provider fetches each episode's full record when a season loads.
+
+## A secondary's types must fit the primary's
+
+Seen on Plex 1.43.6. A provider declaring movies and shows together was
+refused as a secondary under Plex Movie and under Plex Series: "The secondary
+provider's metadata types are not compatible with the primary provider in
+the group." Split into a TV provider and a movie provider, each was accepted.
+Changing an existing provider's types needs Plex to reread it
+(`PUT /media/providers/metadata/<id>?uri=…`), or remove and add it again.
+
+## Plex waits about 90 seconds
+
+Plex's announcement thread gives roughly 90 seconds per request before Plex
+gives up. A provider whose upstream is slow should answer 503 well before
+that, rather than letting requests queue. This one stops retrying a login
+for 30 seconds after TheTVDB can't be reached, and answers 503 at once
+meanwhile.
+
+## Artwork has to be at a public URL
+
+From Plex 1.43.5, Plex only fetches images from public addresses; a
+forum report showed private ones refused. Every image this provider sends is
+an `https` URL on TheTVDB, fanart.tv or TMDB, including paths TheTVDB gives
+without a host, which are made full URLs.

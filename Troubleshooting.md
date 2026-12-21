@@ -53,10 +53,10 @@ the problem, not the PIN: a v4 key is 36 characters,
 
 Otherwise, three causes, in rough order of likelihood:
 
-- **Missing PIN.** v4 keys are per-project. A user-supported key needs each
+- Missing PIN. v4 keys are per-project. A user-supported key needs each
   end user's subscriber PIN in `TVDB_PIN`.
-- **Expired key.** An invoiced key that was not paid expires after 7 days.
-- **Wrong key.** v3 keys do not work against the v4 API.
+- Expired key. An invoiced key that was not paid expires after 7 days.
+- Wrong key. v3 keys do not work against the v4 API.
 
 The provider distinguishes "key wrong" from "PIN unset" in the message, so
 read which one it said. "Could not reach TheTVDB" is different again: the key
@@ -72,16 +72,16 @@ stop incomplete orders being offered at all, set `TVDB_FULL_ORDERS_ONLY=true`.
 
 Check these in order:
 
-- **Which order is the show set to?** Open the show, **Edit → Advanced →
+- Which order is the show set to? Open the show, **Edit → Advanced →
   Episode ordering**. After changing it, run **Refresh Metadata** on the show.
-- **Are your files named for that order?** Plex matches files by the
+- Are your files named for that order? Plex matches files by the
   `S01E03` in their names, and a provider can't change that. Files named in
   aired order, with the show set to DVD order, get DVD titles on aired-order
   files.
-- **Does the show have aired-order episodes at all?** With
+- Does the show have aired-order episodes at all? With
   `TVDB_ORDER_FALLBACK=true` (the default), a show with none gets TheTVDB's
   default order instead, and the log says so.
-- **Was the show matched to the right series?** A refresh doesn't re-match.
+- Was the show matched to the right series? A refresh doesn't re-match.
   Use **Fix Match** if the series itself is wrong.
 
 ## Episodes are missing, or files sit unmatched
@@ -94,8 +94,8 @@ Match** and pick the same series, or, for a whole library,
 
 Underlying causes worth checking:
 
-- **Whole seasons of "Episode 1", "Episode 2"…, often in a library that used
-  Plex's own agent before.** Before 1.2.1 a season whose show came with a
+- Whole seasons of "Episode 1", "Episode 2"…, often in a library that used
+  Plex's own agent before. Before 1.2.1 a season whose show came with a
   `plex://` id, or with only a title, got no match. Update to 1.2.1 or later,
   then run **Fix Match** on the show and pick the same series. Refreshing a
   single episode in such a season logs `Missing parameters for match
@@ -144,6 +144,41 @@ default, which is right inside the container. Run elsewhere, pass
 `--provider http://<provider-ip>:8081/tvdb` (or set `TVDB_PROVIDER_URL`). A
 show that fails the check, or whose series or Plex entry has no year to
 compare, is listed for **Fix Match** and left alone.
+
+## A show or film comes up unmatched
+
+From 1.4.0, automatic matches only take a sure result, a name that fits
+within a year (see [Matching](Matching)). Before, Plex took whatever came
+first, so some items that used to match, often wrongly, now stay unmatched.
+Use **Fix Match**: everything TheTVDB found is listed there, guesses included.
+A wrong year on TheTVDB, or a title TheTVDB knows by another name, is the
+usual reason.
+
+If Fix Match has nothing right, TheTVDB may not have the title. See the next
+entry.
+
+## A title TheTVDB doesn't have
+
+Add it to TheTVDB, or set `TMDB_API_KEY` or `PLEX_TOKEN` so Fix Match can
+offer TMDB's or Plex's result for it. Those are listed as `[From TMDB]` and
+`[From Plex]`, only when TheTVDB has nothing sure. See
+[Fix Match fallback](Fix-Match-Fallback).
+
+If `[From TMDB]` results never appear, check `/health`: `fallback` should
+list `tmdb`. A key TMDB refuses is logged once as a warning, without the key.
+
+## Items matched to Plex's data answer 503
+
+Items matched through the Plex fallback need `PLEX_TOKEN` for every refresh.
+Without it, or with a token Plex no longer accepts, the provider answers 503
+and Plex keeps what it already has and tries again later. Put the token back,
+or Fix Match those items to a TheTVDB or TMDB result.
+
+## Plex won't take this provider as a secondary
+
+"The secondary provider's metadata types are not compatible with the primary
+provider in the group" means the types don't fit: use `/tvdb` under Plex
+Series and `/tvdb/movies` under Plex Movie. See [Movies](Movies).
 
 ## Wrong show matched
 
@@ -198,10 +233,10 @@ by title like a new library.
 
 Two version-specific cases first:
 
-- **Anime episodes in Japanese in an English (or other) library**, while the
+- Anime episodes in Japanese in an English (or other) library, while the
   show title is right: that's 1.0.x. Update to 1.1.0 or later and Refresh
   Metadata.
-- **English episode titles in a Japanese library**: that's 1.1.0. Update to
+- English episode titles in a Japanese library: that's 1.1.0. Update to
   1.1.1 or later and Refresh Metadata.
 
 Otherwise, the language comes from the library's **General** settings in Plex. Check
@@ -224,25 +259,27 @@ Titles come from `/series/{id}/translations/{lang}` and episode lists from
 `/series/{id}/episodes/{type}/{lang}` where available, because the base
 record carries the original-language text.
 
-## The age rating is for the wrong country
+## The age rating is for the wrong country, or missing
 
-Ratings follow the library's **Advanced → Certification country**. If
-TheTVDB has no rating for that country, the show's own country is used, then
-the US. A rating Plex shows as `18` for a UK library is sent as `gb/18`.
+Ratings follow the library's **Advanced → Certification country**. From
+1.4.0 that's the only country used: if TheTVDB has no rating for it, the
+show gets none. Earlier releases fell back to the show's own country, then
+the US, which is how a German library could show a US rating. A rating Plex
+shows as `18` for a UK library is sent as `gb/18`.
 
 ## No theme music, logo or square art
 
 All three are from 1.3.0, and need a **Refresh Metadata** on the show.
 
-- **Theme:** off by default from 1.3.1, because Plex's theme library
+- Theme: off by default from 1.3.1, because Plex's theme library
   currently blocks outside requests. Check
   `https://tvthemes.plexapp.com/<tvdb id>.mp3` in a browser: a Cloudflare
   block page means it's still closed, a 404 means there's no theme for that
   show. If it plays, `TVDB_THEME_MUSIC=true` turns themes back on.
-- **Logo:** from TheTVDB's ClearLogo artwork. A logo in a different language
+- Logo: from TheTVDB's ClearLogo artwork. A logo in a different language
   from the library is left out, since it's mostly text.
-- **Square art:** from TheTVDB's series icon artwork. Many shows have none.
-- **fanart.tv art:** only with `FANART_API_KEY` set; `/health` shows
+- Square art: from TheTVDB's series icon artwork. Many shows have none.
+- fanart.tv art: only with `FANART_API_KEY` set; `/health` shows
   `fanart.enabled`. If you added the Fanart.tv-Provider to the agent, remove
   it: Plex never offers an additional provider's art in its Edit lists.
 
@@ -274,12 +311,12 @@ measured baseline.
 
 If `upstreamCalls` tracks Plex's request count instead:
 
-- **More than one worker.** An in-process cache is per-process, so a second
+- More than one worker. An in-process cache is per-process, so a second
   worker is a second cache. Run `--workers 1 --threads 8`.
-- **Container restarting.** The cache is in memory and starts empty. Check
+- Container restarting. The cache is in memory and starts empty. Check
   the restart count, and from 1.3.2 consider `TVDB_CACHE_FILE` so it's kept
   across restarts.
-- **TTLs set very low.** The defaults are deliberate: episode lists 24h,
+- TTLs set very low. The defaults are deliberate: episode lists 24h,
   reference data a week.
 
 `coalesced` counts requests that waited on an in-flight call instead of

@@ -141,3 +141,7 @@ sends the old agent's id with each match and the provider matches on it.
 Also, **a refresh never re-matches.** Items that failed to match are stored as
 `local://` stubs and stay that way. Only a new scan of a file Plex hasn't
 seen, or a manual **Fix Match**, creates a new match.
+
+## Shows matched to TMDB
+
+A show matched to TMDB through the [Fix Match fallback](Fix-Match-Fallback) has aired order only. Its Episode ordering menu has nothing from TheTVDB, since it isn't on TheTVDB.

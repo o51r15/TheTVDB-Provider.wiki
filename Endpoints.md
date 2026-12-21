@@ -34,14 +34,21 @@ in it, only whether each one is set, so it's safe to paste into an issue.
     "upstreamCalls": 10,
     "upstreamErrors": 0
   },
+  "fallback": ["tmdb", "plex"],
   "languageOverride": null,
+  "movies": {
+    "identifier": "tv.plex.agents.custom.tvdb.movies",
+    "path": "/tvdb/movies",
+    "title": "TheTVDB Movies"
+  },
   "orderFallback": true,
   "pinConfigured": false,
+  "plexFallback": true,
   "provider": {
     "identifier": "tv.plex.agents.custom.tvdb",
     "path": "/tvdb",
     "title": "TheTVDB",
-    "version": "1.3.2"
+    "version": "1.4.0"
   },
   "selftest": "/tvdb/selftest?q=<show>",
   "status": "ok"
@@ -53,6 +60,11 @@ well below the number of requests Plex makes. Right after a restart the cache
 is empty, so the first scan shows a low hit rate and lots of calls. Judge it
 after it's been running a while. With the cache file on, a restart doesn't
 empty it, and `upstreamCalls` stays low from the start.
+
+`fallback` lists the [Fix Match fallback](Fix-Match-Fallback) sources in
+use, in order; a source without its key isn't listed. `movies` is the movie
+provider, absent with `TVDB_MOVIES=false`. Both from 1.4.0. With fanart.tv
+on there's also a `fanart` block with the same counters as `cache`.
 
 `coalesced` counts requests that waited for an identical request already in
 flight instead of making their own call.
@@ -241,7 +253,7 @@ under **Settings → Metadata Agents → Add Provider**.
     ],
     "identifier": "tv.plex.agents.custom.tvdb",
     "title": "TheTVDB",
-    "version": "1.3.2"
+    "version": "1.4.0"
   }
 }
 ```
@@ -252,6 +264,32 @@ see below.
 
 Both `/tvdb` and `/tvdb/` answer.
 
+### `GET /tvdb/movies`
+
+The movie provider's manifest, from 1.4.0. Everything below works the same
+under `/tvdb/movies` as under `/tvdb`, for movies.
+
+```json
+{
+  "MediaProvider": {
+    "Feature": [
+      {"key": "/library/metadata", "type": "metadata"},
+      {"key": "/library/metadata/matches", "type": "match"}
+    ],
+    "Types": [
+      {"Scheme": [{"scheme": "tv.plex.agents.custom.tvdb.movies"}], "type": 1}
+    ],
+    "identifier": "tv.plex.agents.custom.tvdb.movies",
+    "title": "TheTVDB Movies",
+    "version": "1.4.0"
+  }
+}
+```
+
+Each provider only answers its own types and keys: a movie key asked for
+under `/tvdb`, or a show key under `/tvdb/movies`, is a 404. See
+[Movies](Movies) for why there are two.
+
 ### `POST /tvdb/library/metadata/matches`
 
 Match candidates. Plex posts hints: a title, a filename, sometimes a year,
@@ -259,7 +297,10 @@ sometimes a GUID. The provider looks for an id first: a GUID from the
 library's previous agent (`com.plexapp.agents.thetvdb://78874`, `tvdb://`,
 `imdb://`, `tmdb://`), then an id hint in the name (`{tvdb-78874}`,
 `{imdb-tt0303461}`, `{tmdb-1437}`). It only searches by title if there isn't
-one, and the candidates come back in the library's language.
+one, and the candidates come back in the library's language. Automatic
+matches get only sure results (82 or more); Fix Match, which Plex sends with
+`manual=1`, gets everything, and from 1.4.0 can add TMDB's and Plex's results.
+See [Matching](Matching) and [Fix Match fallback](Fix-Match-Fallback).
 
 Plex matches the **show**, then asks for its seasons with
 `includeChildren=1`. It doesn't send episode matches.
@@ -295,6 +336,10 @@ Keys:
 | `show-78874` | show |
 | `season-78874-dvd-1` | season 1, in DVD order |
 | `ep-297999-dvd` | an episode, numbered for DVD order |
+| `movie-12345` | a TheTVDB movie, under `/tvdb/movies` |
+| `tmdbm-603` | a TMDB movie, from the Fix Match fallback |
+| `tmdbs-1396`, `tmdbs-1396-s1`, `tmdbs-1396-s1-e1` | a TMDB show, season and episode |
+| `plex-5d9c08…` | an item on Plex's own metadata, from the Fix Match fallback |
 
 Plex fetches seasons and episodes by key without saying which order it wants,
 so the order has to be in the key. 1.0.0's keys (`season-78874-1`,
@@ -340,7 +385,8 @@ makes Plex log 404s.
 
 ### `GET /tvdb/library/metadata/<ratingKey>/images`
 
-Artwork for a show, season or episode. Plex asks for this even though it isn't
+Artwork for a show, season, episode or movie. When TheTVDB can't be reached
+it answers 503, not an empty list, from 1.4.0. Plex asks for this even though it isn't
 in the manifest. Without it, Plex retried a 404 eight times per show in the
 logs that led to adding it.
 
